@@ -2,8 +2,16 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useAuth } from "../../context/AuthContext";
 import Footer from "../../components/Footer";
 
+// Where the "Dashboard" tab goes for each role. Make sure these match your router.
+const DASHBOARD_PATHS: Record<string, string> = {
+  host: "/host-dashboard",
+  admin: "/admin-dashboard",
+  super_admin: "/admin-dashboard",
+  user: "/user-dashboard",
+};
 
 const content = {
   en: {
@@ -342,70 +350,62 @@ const content = {
 
 export default function PaymentsPage() {
   const { lang, toggleLanguage } = useLanguage();
-  const [openFaq, setOpenFaq] = useState(null);
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const c = content[lang];
   const isAr = lang === "ar";
-  const navLinks = [
-    { id: "home", label: isAr ? "→ الرئيسية" : "← Home", href: "/" },
+
+  // Same links (with icons) as the Home page, so phones get the bottom tab bar.
+  const role = String(user?.role || "").toLowerCase();
+
+  const baseLinks = [
+    { id: "home", label: "Home", labelAr: "الرئيسية", href: "/", icon: "🏡" },
+    { id: "listings", label: "Browse", labelAr: "تصفح", href: "/listings", icon: "🔍" },
   ];
 
+  const navLinks = authLoading
+    ? baseLinks
+    : isAuthenticated
+      ? [
+          ...baseLinks,
+          {
+            id: "dashboard",
+            label: "Dashboard",
+            labelAr: "لوحة التحكم",
+            href: DASHBOARD_PATHS[role] || DASHBOARD_PATHS.user,
+            icon: "👤",
+          },
+        ]
+      : [
+          ...baseLinks,
+          { id: "how-to-book", label: "How to Book", labelAr: "كيفية الحجز", href: "/how-to-book", icon: "📖" },
+          { id: "start-hosting", label: "Start Hosting", labelAr: "ابدأ الاستضافة", href: "/start-hosting", icon: "🏠" },
+        ];
+
   return (
-    <div dir={c.dir} className="bg-white min-h-screen text-gray-900">
+    <div
+      dir={c.dir}
+      className="bg-white min-h-screen text-gray-900 pb-16 md:pb-0"
+    >
       {/* NAV */}
       <Navbar
         NAV_LINKS={navLinks}
-        user={null}
+        user={isAuthenticated ? user : null}
         lang={lang}
         toggleLanguage={toggleLanguage}
       />
 
-      {/* ── HERO ── */}
-      <section className="bg-gradient-to-br from-[#1a1a2e] via-[#2d2d5e] to-[#1a1a2e] py-16 px-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_50%,rgba(232,197,71,0.12)_0%,transparent_60%)] pointer-events-none" />
-        <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg,#e8c547 0px,#e8c547 1px,transparent 1px,transparent 40px)",
-          }}
-        />
-        <div className="max-w-screen-xl mx-auto relative">
-          <div className="inline-flex items-center gap-2 bg-yellow-400/15 border border-yellow-400/30 text-yellow-400 px-3.5 py-1.5 rounded-full text-[11px] tracking-widest uppercase mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0" />
-            {c.badge}
-          </div>
-          <h1
-            className={`font-light text-[clamp(32px,5vw,56px)] text-white leading-[1.1] mb-3 ${
-              isAr
-                ? "font-['Cairo','Tajawal',sans-serif]"
-                : "font-['Fraunces',serif] italic"
-            }`}
-          >
-            {c.title}
-            <span className="font-bold text-[#e8c547]"> {c.title1}</span>
-          </h1>
-          <p className="text-white/50 text-[15px] mb-6">{c.subtitle}</p>
-          <div className="flex flex-wrap gap-3">
-            <span className="text-[12px] text-white/40 bg-white/5 border border-white/10 rounded-full px-3 py-1">
-              {c.effective}
-            </span>
-            <span className="text-[12px] text-white/40 bg-white/5 border border-white/10 rounded-full px-3 py-1">
-              {c.lastUpdated}
-            </span>
-          </div>
-        </div>
-      </section>
 
       {/* ── NOTICE BANNER ── */}
-      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-10">
-        <div className="bg-amber-50 border border-amber-200 rounded-2xl px-5 py-4 flex gap-3 items-start">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-8 sm:pt-10">
+        <div className="bg-yellow-50 border border-yellow-200 rounded-2xl px-4 sm:px-5 py-4 flex gap-3 items-start">
           <span className="text-xl shrink-0 mt-0.5">⚠️</span>
-          <div>
-            <span className="text-[11px] font-bold text-amber-700 uppercase tracking-widest me-2">
+          <div className="min-w-0">
+            <span className="text-[11px] font-bold text-yellow-800 uppercase tracking-widest me-2">
               {c.noticeBadge}
             </span>
-            <span className="text-[13px] text-amber-800 leading-[1.7]">
+            <span className="text-[13px] text-gray-700 leading-[1.7]">
               {c.noticeText}
             </span>
           </div>
@@ -413,7 +413,7 @@ export default function PaymentsPage() {
       </div>
 
       {/* ── HOW IT WORKS ── */}
-      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-14 pb-4">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-4">
         <div className="text-[10px] tracking-[0.12em] uppercase text-gray-400 mb-6 font-semibold">
           {c.howHeading}
         </div>
@@ -424,8 +424,8 @@ export default function PaymentsPage() {
               {i < c.howSteps.length - 1 && (
                 <div className="hidden lg:block absolute top-6 start-full w-4 h-px bg-gray-200 z-10" />
               )}
-              <div className="border border-gray-200 rounded-2xl p-5 h-full hover:border-yellow-300 hover:shadow-sm transition-all">
-                <div className="text-[28px] font-bold text-gray-100 leading-none mb-3 font-['Fraunces',serif]">
+              <div className="border border-gray-200 bg-white rounded-2xl p-5 h-full hover:border-yellow-300 hover:shadow-sm transition-all">
+                <div className="text-[28px] font-bold text-black leading-none mb-3 font-['Fraunces',serif]">
                   {s.step}
                 </div>
                 <div
@@ -445,21 +445,21 @@ export default function PaymentsPage() {
       </div>
 
       {/* ── PAYMENT METHODS ── */}
-      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-14 pb-4">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-4">
         <div className="text-[10px] tracking-[0.12em] uppercase text-gray-400 mb-1 font-semibold">
           {c.methodsHeading}
         </div>
         <p className="text-[13px] text-gray-500 mb-6">{c.methodsSubheading}</p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
           {c.methods.map((m) => (
             <div
               key={m.title}
-              className="border border-gray-200 rounded-2xl overflow-hidden hover:shadow-md transition-all"
+              className="border border-gray-200 bg-white rounded-2xl overflow-hidden hover:shadow-md transition-all"
             >
               {/* Card header */}
-              <div className="px-5 pt-5 pb-4 flex items-start gap-3">
-                <span className="w-11 h-11 rounded-xl bg-[#1a1a2e] flex items-center justify-center text-xl shrink-0">
+              <div className="px-4 sm:px-5 pt-5 pb-4 flex items-start gap-3">
+                <span className="w-11 h-11 rounded-xl bg-yellow-100 flex items-center justify-center text-xl shrink-0">
                   {m.icon}
                 </span>
                 <div className="flex-1 min-w-0">
@@ -471,13 +471,7 @@ export default function PaymentsPage() {
                     >
                       {m.title}
                     </span>
-                    <span
-                      className="text-[10px] font-bold px-2 py-0.5 rounded-full"
-                      style={{
-                        background: `${m.tagColor}18`,
-                        color: m.tagColor,
-                      }}
-                    >
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-yellow-100 text-yellow-800">
                       {m.tag}
                     </span>
                   </div>
@@ -489,7 +483,7 @@ export default function PaymentsPage() {
 
               {/* Pros / Cons */}
               <div className="border-t border-gray-100 grid grid-cols-2">
-                <div className="px-4 py-3 border-e border-gray-100">
+                <div className="px-3 sm:px-4 py-3 border-e border-gray-100 min-w-0">
                   <div className="text-[10px] font-bold text-emerald-600 uppercase tracking-wide mb-1.5">
                     {isAr ? "المزايا" : "Pros"}
                   </div>
@@ -507,7 +501,7 @@ export default function PaymentsPage() {
                     ))}
                   </ul>
                 </div>
-                <div className="px-4 py-3">
+                <div className="px-3 sm:px-4 py-3 min-w-0">
                   <div className="text-[10px] font-bold text-red-500 uppercase tracking-wide mb-1.5">
                     {isAr ? "العيوب" : "Cons"}
                   </div>
@@ -530,7 +524,7 @@ export default function PaymentsPage() {
       </div>
 
       {/* ── TIPS ── */}
-      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-14 pb-4">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-4">
         <div className="text-[10px] tracking-[0.12em] uppercase text-gray-400 mb-6 font-semibold">
           {c.tipsHeading}
         </div>
@@ -538,9 +532,9 @@ export default function PaymentsPage() {
           {c.tips.map((tip) => (
             <div
               key={tip.title}
-              className="border border-gray-200 rounded-2xl p-5 hover:border-yellow-300 hover:shadow-sm transition-all flex flex-col gap-3"
+              className="border border-gray-200 bg-white rounded-2xl p-5 hover:border-yellow-300 hover:shadow-sm transition-all flex flex-col gap-3"
             >
-              <span className="w-10 h-10 rounded-xl bg-[#1a1a2e] flex items-center justify-center text-lg shrink-0">
+              <span className="w-10 h-10 rounded-xl bg-yellow-100 flex items-center justify-center text-lg shrink-0">
                 {tip.icon}
               </span>
               <div>
@@ -561,7 +555,7 @@ export default function PaymentsPage() {
       </div>
 
       {/* ── FAQ ── */}
-      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-14 pb-12">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pt-10 sm:pt-14 pb-10 sm:pb-12">
         <div className="text-[10px] tracking-[0.12em] uppercase text-gray-400 mb-6 font-semibold">
           {c.faqHeading}
         </div>
@@ -570,12 +564,14 @@ export default function PaymentsPage() {
             <div
               key={i}
               className={`border rounded-2xl overflow-hidden transition-all ${
-                openFaq === i ? "border-[#1a1a2e]" : "border-gray-200"
+                openFaq === i ? "border-yellow-300" : "border-gray-200"
               }`}
             >
               <button
                 onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                className="w-full flex items-center justify-between gap-4 px-5 py-4 text-start bg-white cursor-pointer border-none"
+                className={`w-full flex items-center justify-between gap-4 px-4 sm:px-5 py-4 text-start cursor-pointer border-none ${
+                  openFaq === i ? "bg-yellow-50" : "bg-white"
+                }`}
               >
                 <span
                   className={`text-[13px] font-semibold text-gray-900 leading-[1.5] ${
@@ -609,7 +605,7 @@ export default function PaymentsPage() {
                 </span>
               </button>
               {openFaq === i && (
-                <div className="px-5 pb-4 bg-gray-50 border-t border-gray-100">
+                <div className="px-4 sm:px-5 pb-4 bg-white border-t border-gray-100">
                   <p className="text-[13px] text-gray-600 leading-[1.8] pt-3">
                     {faq.a}
                   </p>
@@ -621,14 +617,13 @@ export default function PaymentsPage() {
       </div>
 
       {/* ── BOTTOM CTA ── */}
-      <div className="bg-[#1a1a2e] mx-4 sm:mx-6 mb-10 rounded-3xl px-8 py-12 max-w-screen-xl lg:mx-auto relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(232,197,71,0.18)_0%,transparent_65%)] pointer-events-none" />
+      <div className=" border border-gray-100 mx-4 sm:mx-6 mb-10 rounded-3xl px-5 py-10 sm:px-8 sm:py-12 max-w-screen-xl lg:mx-auto relative overflow-hidden">
         <div className="relative z-10 text-center">
-          <div className="text-[10px] tracking-[0.12em] uppercase text-yellow-400/60 mb-3">
+          <div className="text-[10px] tracking-[0.12em] uppercase text-yellow-700 mb-3">
             {c.ctaEyebrow}
           </div>
           <h3
-            className={`font-light text-[clamp(22px,4vw,36px)] text-white mb-3 leading-[1.2] ${
+            className={`font-light text-[clamp(22px,4vw,36px)] text-gray-900 mb-3 leading-[1.2] ${
               isAr
                 ? "font-['Cairo','Tajawal',sans-serif]"
                 : "font-['Fraunces',serif] italic"
@@ -636,12 +631,12 @@ export default function PaymentsPage() {
           >
             {c.ctaTitle}
           </h3>
-          <p className="text-white/45 text-[14px] max-w-[440px] mx-auto mb-7 leading-[1.75]">
+          <p className="text-gray-500 text-[14px] max-w-[440px] mx-auto mb-7 leading-[1.75]">
             {c.ctaBody}
           </p>
           <Link
             to="/contact"
-            className="inline-flex items-center gap-2 bg-yellow-400 text-[#1a1a2e] px-7 py-3.5 rounded-xl text-sm font-bold no-underline hover:bg-yellow-300 transition-colors"
+            className="inline-flex items-center gap-2 bg-[#1a1a2e] text-yellow-400 px-7 py-3.5 rounded-xl text-sm font-bold no-underline hover:bg-black transition-colors"
           >
             ✉️ {c.ctaButton}
           </Link>
@@ -649,7 +644,6 @@ export default function PaymentsPage() {
       </div>
 
       {/* ── FOOTER ── */}
-       {/* ── FOOTER ── */}
       <Footer
         content={{
           footerDesc: c.footer.desc,

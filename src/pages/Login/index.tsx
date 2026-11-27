@@ -183,8 +183,8 @@ export default function LoginPage() {
         type: "standard",
         theme: "outline",
         size: "large",
-        text: "continue_with",
-        shape: "pill",
+        text: "signin_with",
+        shape: "square",
         width: 320,
         locale: isAr ? "ar" : "en",
       });
@@ -280,7 +280,7 @@ export default function LoginPage() {
       ? "محمي بتشفير معياري"
       : "Protected by industry-standard encryption",
 
-    langToggle: isAr ? "🇬🇧" : "🇱🇾",
+    langToggle: isAr ? "English" : "عربي",
     alreadyHave: isAr ? "لديك حساب بالفعل؟" : "You do not have an account?",
     signUp: isAr ? "تسجيل الدخول" : "Sign up",
   };
@@ -316,60 +316,8 @@ export default function LoginPage() {
 
       <div
         dir={isAr ? "rtl" : "ltr"}
-        className={`min-h-screen flex bg-[#f7f6f2] ${fontClass}`}
+        className={`min-h-screen flex bg-[#ffffff] ${fontClass}`}
       >
-        {/* Left panel */}
-
-        <aside className="hidden lg:flex flex-col justify-between w-[380px] shrink-0 bg-[#1a1a2e] px-12 py-10 border-r border-[#e8c547]/10 relative overflow-hidden">
-          <div className="absolute -bottom-16 -end-16 w-56 h-56 rounded-full border border-[#e8c547]/[0.08] pointer-events-none" />
-          <div className="absolute -bottom-5 -end-5 w-36 h-36 rounded-full border border-[#e8c547]/[0.06] pointer-events-none" />
-
-          <div className="relative space-y-10">
-            <Link
-              to="/"
-              className="font-arabic font-medium text-[26px] text-white/90 tracking-wide no-underline"
-            >
-              مر<span className="font-bold text-[#e8c547]">حبا</span>
-            </Link>
-
-            <div>
-              <h2
-                className={`text-[38px] text-white font-light leading-[1.15] mb-4 ${
-                  isAr ? "font-arabic" : "font-serif-italic"
-                }`}
-              >
-                {copy.heroTitle}
-              </h2>
-
-              <p className="text-[13px] text-white/35 leading-relaxed">
-                {copy.heroSub}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-5 relative">
-            {copy.stats.map(({ val, label, color }) => (
-              <div
-                key={label}
-                style={{ borderTop: `3px solid ${color}` }}
-                className="pt-3"
-              >
-                <div
-                  className={`text-[26px] text-white font-light leading-none ${
-                    isAr ? "font-arabic" : "font-serif-italic"
-                  }`}
-                >
-                  {val}
-                </div>
-
-                <div className="text-[10px] tracking-widest uppercase text-white/30 mt-1">
-                  {label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </aside>
-
         {/* Right panel */}
 
         <main className="flex-1 flex items-center justify-center px-6 py-12 overflow-y-auto">

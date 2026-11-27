@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 
 import Navbar from "../../components/Navbar";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useAuth } from "../../context/AuthContext";
 import Footer from "../../components/Footer";
 
 // ============================================================
@@ -59,6 +60,14 @@ interface Content {
     terms: string;
   };
 }
+
+// Where the "Dashboard" tab goes for each role. Make sure these match your router.
+const DASHBOARD_PATHS: Record<string, string> = {
+  host: "/host-dashboard",
+  admin: "/admin-dashboard",
+  super_admin: "/admin-dashboard",
+  user: "/user-dashboard",
+};
 
 // ============================================================
 // CONTENT
@@ -659,6 +668,7 @@ export default function StartHostingPage() {
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
   const { lang, toggleLanguage } = useLanguage();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   // Make sure the hook's language value matches our content keys.
   const currentLanguage: Language = lang === "ar" ? "ar" : "en";
@@ -667,141 +677,57 @@ export default function StartHostingPage() {
 
   const isAr = currentLanguage === "ar";
 
-  const navLinks = [
-    {
-      id: "home",
-      label: isAr ? "→ الرئيسية" : "← Home",
-      href: "/",
-    },
+  // Same links (with icons) as the Home page, so phones get the bottom tab bar.
+  const role = String(user?.role || "").toLowerCase();
+
+  const baseLinks = [
+    { id: "home", label: "Home", labelAr: "الرئيسية", href: "/", icon: "🏡" },
+    { id: "listings", label: "Browse", labelAr: "تصفح", href: "/listings", icon: "🔍" },
   ];
 
+  const navLinks = authLoading
+    ? baseLinks
+    : isAuthenticated
+      ? [
+          ...baseLinks,
+          {
+            id: "dashboard",
+            label: "Dashboard",
+            labelAr: "لوحة التحكم",
+            href: DASHBOARD_PATHS[role] || DASHBOARD_PATHS.user,
+            icon: "👤",
+          },
+        ]
+      : [
+          ...baseLinks,
+          { id: "how-to-book", label: "How to Book", labelAr: "كيفية الحجز", href: "/how-to-book", icon: "📖" },
+          { id: "start-hosting", label: "Start Hosting", labelAr: "ابدأ الاستضافة", href: "/start-hosting", icon: "🏠" },
+        ];
+
   return (
-    <div dir={c.dir} className="bg-white min-h-screen text-gray-900">
+    <div
+      dir={c.dir}
+      className="bg-white min-h-screen text-gray-900 pb-16 md:pb-0"
+    >
       {/* ======================================================
           NAVBAR
       ====================================================== */}
 
       <Navbar
         NAV_LINKS={navLinks}
-        user={null}
+        user={isAuthenticated ? user : null}
         lang={currentLanguage}
         toggleLanguage={toggleLanguage}
+        defaultActiveId="start-hosting"
       />
 
-      {/* ======================================================
-          HERO
-      ====================================================== */}
-
-      <section className="bg-gradient-to-br from-[#1a1a2e] via-[#2d2d5e] to-[#1a1a2e] py-16 px-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_30%,rgba(232,197,71,0.15)_0%,transparent_60%)] pointer-events-none" />
-
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_10%_70%,rgba(55,138,221,0.08)_0%,transparent_50%)] pointer-events-none" />
-
-        <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg,#e8c547 0px,#e8c547 1px,transparent 1px,transparent 40px)",
-          }}
-        />
-
-        <div className="max-w-screen-xl mx-auto relative">
-          {/* Badge */}
-
-          <div className="inline-flex items-center gap-2 bg-yellow-400/15 border border-yellow-400/30 text-yellow-400 px-3.5 py-1.5 rounded-full text-[11px] tracking-widest uppercase mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0" />
-
-            {c.badge}
-          </div>
-
-          {/* Title */}
-
-          <h1
-            className={`font-light text-[clamp(32px,5vw,56px)] text-white leading-[1.1] mb-3 ${
-              isAr
-                ? "font-['Cairo','Tajawal',sans-serif]"
-                : "font-['Fraunces',serif] italic"
-            }`}
-          >
-            {c.title}
-
-            <span className="font-bold text-[#e8c547]"> {c.title1}</span>
-          </h1>
-
-          {/* Subtitle */}
-
-          <p className="text-white/50 text-[15px] mb-5">{c.subtitle}</p>
-
-          {/* Meta */}
-
-          <div className="flex flex-wrap gap-3">
-            <span className="text-[12px] text-white/40 bg-white/5 border border-white/10 rounded-full px-3 py-1">
-              {c.effective}
-            </span>
-
-            <span className="text-[12px] text-white/40 bg-white/5 border border-white/10 rounded-full px-3 py-1">
-              {c.lastUpdated}
-            </span>
-          </div>
-
-          {/* CTA */}
-
-          <div className="flex gap-3 mt-8 flex-wrap">
-            <Link
-              to="/signup"
-              className="inline-flex items-center gap-2 bg-yellow-400 text-[#1a1a2e] px-6 py-3 rounded-xl text-sm font-bold no-underline hover:bg-yellow-300 transition-colors"
-            >
-              {isAr ? "ابدأ الاستضافة ←" : "Start Hosting →"}
-            </Link>
-
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-2 bg-white/10 text-white px-6 py-3 rounded-xl text-sm font-medium no-underline border border-white/20 hover:bg-white/15 transition-colors"
-            >
-              {isAr ? "تسجيل الدخول" : "Sign In"}
-            </Link>
-          </div>
-
-          {/* Trust badges */}
-
-          <div className="flex gap-6 mt-10 flex-wrap">
-            {[
-              {
-                icon: "💳",
-                en: "No commission",
-                ar: "بدون عمولة",
-              },
-              {
-                icon: "🎛️",
-                en: "You set the price",
-                ar: "أنت تحدد السعر",
-              },
-              {
-                icon: "🇱🇾",
-                en: "Libya-built platform",
-                ar: "منصة ليبية",
-              },
-            ].map((badge) => (
-              <div
-                key={badge.en}
-                className="flex items-center gap-2 text-xs text-white/50"
-              >
-                <span className="w-[20px] h-[20px] rounded-full bg-yellow-400/20 border border-yellow-400/40 flex items-center justify-center shrink-0 text-[11px]">
-                  {badge.icon}
-                </span>
-
-                {isAr ? badge.ar : badge.en}
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+ 
 
       {/* ======================================================
           BODY
       ====================================================== */}
 
-      <div className="max-w-screen-xl mx-auto px-6 py-12 flex gap-10">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex gap-10">
         {/* ====================================================
             TABLE OF CONTENTS
         ==================================================== */}
@@ -835,12 +761,12 @@ export default function StartHostingPage() {
 
             {/* Sidebar CTA */}
 
-            <div className="mt-8 bg-[#1a1a2e] rounded-2xl p-5">
-              <p className="text-[11px] text-yellow-400/70 font-semibold uppercase tracking-widest mb-2">
+            <div className="mt-8 bg-gray-50 border border-gray-100 rounded-2xl p-5">
+              <p className="text-[11px] text-yellow-700 font-semibold uppercase tracking-widest mb-2">
                 {isAr ? "جاهز للبدء؟" : "Ready to start?"}
               </p>
 
-              <p className="text-[13px] text-white/60 leading-[1.6] mb-4">
+              <p className="text-[13px] text-gray-600 leading-[1.6] mb-4">
                 {isAr
                   ? "أنشئ حسابك وأدرج عقارك اليوم."
                   : "Create your account and list your property today."}
@@ -848,7 +774,7 @@ export default function StartHostingPage() {
 
               <Link
                 to="/signup"
-                className="inline-flex items-center gap-1.5 bg-yellow-400 text-[#1a1a2e] px-4 py-2 rounded-lg text-[12px] font-bold no-underline w-full justify-center"
+                className="inline-flex items-center gap-1.5 bg-[#1a1a2e] text-yellow-400 px-4 py-2 rounded-lg text-[12px] font-bold no-underline w-full justify-center hover:bg-black"
               >
                 {isAr ? "ابدأ الاستضافة" : "Start Hosting"} →
               </Link>
@@ -857,7 +783,7 @@ export default function StartHostingPage() {
             {/* Support */}
 
             <div className="mt-4 p-4 bg-yellow-50 border border-yellow-200 rounded-2xl">
-              <p className="text-[11px] text-yellow-800 leading-[1.6]">
+              <p className="text-[11px] text-bg-black leading-[1.6]">
                 {isAr
                   ? "هل لديك أسئلة؟ راسلنا على support@mar-haba.ly"
                   : "Questions? Email us at support@mar-haba.ly"}
@@ -871,7 +797,27 @@ export default function StartHostingPage() {
         ==================================================== */}
 
         <main className="flex-1 min-w-0 max-w-3xl">
-          <div className="flex flex-col gap-10">
+          {/* Phone / tablet: scrollable table of contents (the sidebar is desktop only) */}
+          <div className="lg:hidden -mx-4 mb-6 px-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex gap-2 pb-1">
+              {c.sections.map((section, index) => (
+                <a
+                  key={section.id}
+                  href={`#${section.id}`}
+                  onClick={() => setActiveSection(section.id)}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-[12px] font-medium no-underline transition active:scale-95 ${
+                    activeSection === section.id
+                      ? "border-[#1a1a2e] bg-[#1a1a2e] text-yellow-400"
+                      : "border-gray-200 bg-white text-gray-600"
+                  }`}
+                >
+                  {section.icon} {index + 1}. {section.title}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-8 sm:gap-10">
             {c.sections.map((section, index) => (
               <section
                 key={section.id}
@@ -881,13 +827,13 @@ export default function StartHostingPage() {
               >
                 {/* Section Header */}
 
-                <div className="flex items-center gap-3 mb-5">
-                  <span className="w-9 h-9 rounded-xl bg-[#1a1a2e] flex items-center justify-center text-lg shrink-0">
+                <div className="flex items-center gap-3 mb-4 sm:mb-5">
+                  <span className="w-9 h-9 rounded-xl bg-yellow-100 flex items-center justify-center text-lg shrink-0">
                     {section.icon}
                   </span>
 
                   <h2
-                    className={`font-semibold text-[18px] text-gray-900 ${
+                    className={`font-semibold text-[17px] sm:text-[18px] text-gray-900 ${
                       isAr ? "font-['Cairo','Tajawal',sans-serif]" : ""
                     }`}
                   >
@@ -898,14 +844,14 @@ export default function StartHostingPage() {
                 {/* Highlight */}
 
                 {section.highlight ? (
-                  <div className="bg-[#1a1a2e] rounded-2xl p-6 border-l-4 border-yellow-400">
+                  <div className="bg-yellow-50 rounded-2xl p-5 sm:p-6 border border-yellow-200 border-s-4 border-s-yellow-400">
                     <div className="flex items-center gap-2 mb-3">
-                      <span className="text-yellow-400 text-[11px] font-bold uppercase tracking-widest">
+                      <span className="text-yellow-800 text-[11px] font-bold uppercase tracking-widest">
                         {isAr ? "تنبيه مهم" : "Important Notice"}
                       </span>
                     </div>
 
-                    <p className="text-white/80 text-[14px] leading-[1.8]">
+                    <p className="text-gray-700 text-[14px] leading-[1.8]">
                       {section.content}
                     </p>
                   </div>
@@ -918,11 +864,11 @@ export default function StartHostingPage() {
                 {/* Numbered Steps */}
 
                 {section.steps && (
-                  <div className="flex flex-col gap-4 mt-1">
+                  <div className="flex flex-col gap-3 sm:gap-4 mt-1">
                     {section.steps.map((step) => (
                       <div
                         key={step.num}
-                        className="flex gap-4 bg-gray-50 rounded-2xl p-5 border border-gray-100"
+                        className="flex gap-3 sm:gap-4 bg-gray-50 rounded-2xl p-4 sm:p-5 border border-gray-100"
                       >
                         <div className="w-10 h-10 rounded-xl bg-[#1a1a2e] flex items-center justify-center shrink-0">
                           <span className="text-yellow-400 text-[12px] font-bold">
@@ -930,7 +876,7 @@ export default function StartHostingPage() {
                           </span>
                         </div>
 
-                        <div>
+                        <div className="min-w-0">
                           <div className="font-semibold text-[14px] text-gray-900 mb-1">
                             {step.title}
                           </div>
@@ -947,11 +893,11 @@ export default function StartHostingPage() {
                 {/* Subsections */}
 
                 {section.subsections && (
-                  <div className="flex flex-col gap-5 mt-2">
+                  <div className="flex flex-col gap-4 sm:gap-5 mt-2">
                     {section.subsections.map((subsection) => (
                       <div
                         key={subsection.title}
-                        className="bg-gray-50 rounded-2xl p-5"
+                        className="bg-gray-50 border border-gray-100 rounded-2xl p-4 sm:p-5"
                       >
                         <div className="text-[11px] tracking-[0.1em] uppercase text-gray-400 mb-3 font-semibold">
                           {subsection.title}
@@ -1032,17 +978,17 @@ export default function StartHostingPage() {
                 {/* Contact Card */}
 
                 {section.contactCard && (
-                  <div className="mt-4 border border-gray-200 rounded-2xl p-5 flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-[#1a1a2e] flex items-center justify-center text-xl shrink-0">
+                  <div className="mt-4 border border-gray-200 rounded-2xl p-4 sm:p-5 flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center text-xl shrink-0">
                       🏢
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <div className="font-semibold text-gray-900 mb-1">
                         {section.contactCard.name}
                       </div>
 
-                      <div className="text-[13px] text-gray-500 mb-0.5">
+                      <div className="text-[13px] text-gray-500 mb-0.5 break-words">
                         {isAr ? "البريد الإلكتروني" : "Email"}:{" "}
                         <a
                           href={`mailto:${section.contactCard.email}`}
@@ -1057,7 +1003,7 @@ export default function StartHostingPage() {
                         {section.contactCard.location}
                       </div>
 
-                      <div className="text-[12px] text-yellow-600 font-medium mt-1">
+                      <div className="text-[12px] text-yellow-700 font-medium mt-1">
                         ⚡ {section.contactCard.response}
                       </div>
                     </div>
@@ -1067,7 +1013,7 @@ export default function StartHostingPage() {
                 {/* Divider */}
 
                 {index < c.sections.length - 1 && (
-                  <div className="mt-10 border-b border-gray-100" />
+                  <div className="mt-8 sm:mt-10 border-b border-gray-100" />
                 )}
               </section>
             ))}
@@ -1077,16 +1023,14 @@ export default function StartHostingPage() {
               BOTTOM CTA
           ================================================== */}
 
-          <div className="mt-12 bg-gradient-to-br from-[#1a1a2e] to-[#2d2d5e] rounded-2xl p-8 text-center relative overflow-hidden">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(232,197,71,0.15)_0%,transparent_60%)] pointer-events-none" />
-
+          <div className="mt-10 sm:mt-12  border border-gray-100 rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden">
             <div className="relative">
-              <div className="text-[10px] tracking-[0.12em] uppercase text-yellow-400/60 mb-3">
+              <div className="text-[10px] tracking-[0.12em] uppercase text-yellow-700 mb-3">
                 {isAr ? "ابدأ اليوم" : "Start today"}
               </div>
 
               <h3
-                className={`font-light text-[22px] text-white mb-2 ${
+                className={`font-light text-[22px] text-gray-900 mb-2 ${
                   isAr
                     ? "font-['Cairo','Tajawal',sans-serif]"
                     : "font-['Fraunces',serif] italic"
@@ -1095,7 +1039,7 @@ export default function StartHostingPage() {
                 {isAr ? "حوّل عقارك إلى دخل" : "Turn your property into income"}
               </h3>
 
-              <p className="text-white/40 text-[13px] mb-6">
+              <p className="text-gray-500 text-[13px] mb-6">
                 {isAr
                   ? "انضم لمئات المضيفين الليبيين على مرحبا"
                   : "Join hundreds of Libyan hosts on Marhaba"}
@@ -1104,14 +1048,14 @@ export default function StartHostingPage() {
               <div className="flex gap-3 justify-center flex-wrap">
                 <Link
                   to="/signup"
-                  className="inline-flex items-center gap-2 bg-yellow-400 text-[#1a1a2e] px-6 py-3 rounded-xl text-sm font-bold no-underline"
+                  className="inline-flex items-center gap-2 bg-[#1a1a2e] text-yellow-400 px-6 py-3 rounded-xl text-sm font-bold no-underline hover:bg-black"
                 >
                   {isAr ? "أنشئ حساب مضيف" : "Create Host Account"} →
                 </Link>
 
                 <Link
                   to="/listings"
-                  className="inline-flex items-center gap-2 bg-white/10 text-white px-6 py-3 rounded-xl text-sm font-medium no-underline border border-white/20"
+                  className="inline-flex items-center gap-2 bg-white text-gray-900 px-6 py-3 rounded-xl text-sm font-medium no-underline border border-gray-300 hover:bg-gray-50"
                 >
                   {isAr ? "تصفح القوائم" : "Browse Listings"}
                 </Link>

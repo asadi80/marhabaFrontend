@@ -7,7 +7,6 @@ import Navbar from "../../components/Navbar";
 import { apiService } from "../../services/api";
 import HostDateManager from "../../components/HostDateManager";
 import ListingQRCode from "../../components/ListingQRCode";
-import { log } from "console";
 
 /* ==========================================================================
    CONSTANTS
@@ -15,6 +14,14 @@ import { log } from "console";
 
 const API_BASE =
   import.meta.env.VITE_API_URL || "https://api.mar-haba.ly/api/v1";
+
+// Where the "Dashboard" tab goes for each role. Make sure these match your router.
+const DASHBOARD_PATHS: Record<string, string> = {
+  host: "/host-dashboard",
+  admin: "/admin-dashboard",
+  super_admin: "/admin-dashboard",
+  user: "/user-dashboard",
+};
 
 /* ==========================================================================
    TYPES
@@ -91,6 +98,7 @@ const CATEGORIES = [
   { id: "cabins", icon: "🛖", labelEn: "Cabins", labelAr: "كوخ" },
 ];
 
+// Policy badges keep their meaning colors (green / yellow / red) on purpose.
 const POLICY_META: Record<
   string,
   { icon: string; labelEn: string; labelAr: string; color: string; bg: string }
@@ -121,17 +129,17 @@ const POLICY_META: Record<
     labelEn: "Custom",
     labelAr: "مخصص",
     color: "#555",
-    bg: "#f7f6f2",
+    bg: "#f3f4f6",
   },
 };
 
 const AVATAR_PAL = [
-  { bg: "#EEEDFE", color: "#3C3489" },
-  { bg: "#E6F1FB", color: "#0C447C" },
-  { bg: "#EAF3DE", color: "#27500A" },
-  { bg: "#FAEEDA", color: "#633806" },
-  { bg: "#E1F5EE", color: "#085041" },
-  { bg: "#FBEAF0", color: "#72243E" },
+  { bg: "#f3f4f6", color: "#1f2937" },
+  { bg: "#fef9c3", color: "#854d0e" },
+  { bg: "#e5e7eb", color: "#111827" },
+  { bg: "#fefce8", color: "#713f12" },
+  { bg: "#1a1a2e", color: "#e8c547" },
+  { bg: "#f9fafb", color: "#374151" },
 ];
 
 const translations = {
@@ -272,7 +280,7 @@ const SectionCard = ({
 }) => (
   <section
     id={id}
-    className="scroll-mt-20 overflow-hidden rounded-2xl bg-white shadow-sm"
+    className="scroll-mt-20 overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
   >
     {accent && <div className="h-[3px]" style={{ background: accent }} />}
     <div className="p-4">
@@ -506,13 +514,13 @@ function BookingCalendar({
                 {isAr ? "اختر تاريخ تسجيل الوصول" : "Select your check-in date"}
               </span>
             ) : checkIn && !checkOut ? (
-              <span className="font-medium text-blue-700">
+              <span className="font-medium text-gray-900">
                 {isAr
                   ? "الآن اختر تاريخ تسجيل المغادرة"
                   : "Now select your check-out date"}
               </span>
             ) : (
-              <span className="font-medium text-emerald-700">
+              <span className="font-medium text-gray-700">
                 {isAr
                   ? "اضغط على تاريخ لتغيير اختيارك"
                   : "Tap a date to change your selection"}
@@ -1142,9 +1150,28 @@ export default function ListingDetail() {
 
   const fontClass = isAr ? "font-arabic" : "font-sans";
 
-  // Hosts get the same bottom tab bar as the other host pages (Home / Listings / Bookings / Settings).
+  // Hosts get the host tab bar (Home / Listings / Bookings / Settings).
+  // Everyone else gets the same icon tab bar as the Home page, so phones always have navigation.
   // Based on the account role (not the listing) so the bar shows immediately, even while loading.
-  const isHostRole = String(user?.role || "").toLowerCase() === "host";
+  const role = String(user?.role || "").toLowerCase();
+  const isHostRole = role === "host";
+
+  const baseLinks = [
+    {
+      id: "home",
+      label: "Home",
+      labelAr: "الرئيسية",
+      href: "/",
+      icon: "🏡",
+    },
+    {
+      id: "browse",
+      label: t.browse,
+      labelAr: t.browse,
+      href: "/listings",
+      icon: "🔍",
+    },
+  ];
 
   const navLinks = isHostRole
     ? [
@@ -1178,10 +1205,39 @@ export default function ListingDetail() {
           icon: "⚙️",
         },
       ]
-    : [{ id: "browse", label: t.browse, href: "/listings" }];
+    : authLoading
+      ? baseLinks
+      : isAuthenticated
+        ? [
+            ...baseLinks,
+            {
+              id: "dashboard",
+              label: "Dashboard",
+              labelAr: "لوحة التحكم",
+              href: DASHBOARD_PATHS[role] || DASHBOARD_PATHS.user,
+              icon: "👤",
+            },
+          ]
+        : [
+            ...baseLinks,
+            {
+              id: "how-to-book",
+              label: "How to Book",
+              labelAr: "كيفية الحجز",
+              href: "/how-to-book",
+              icon: "📖",
+            },
+            {
+              id: "start-hosting",
+              label: "Start Hosting",
+              labelAr: "ابدأ الاستضافة",
+              href: "/start-hosting",
+              icon: "🏠",
+            },
+          ];
 
-  // Leave room at the bottom for the tab bar (and the booking bar above it)
-  const mainPad = isHostRole ? "pb-44" : "pb-28";
+  // Leave room at the bottom for the tab bar and the booking bar above it
+  const mainPad = "pb-44";
 
   const navbar = (
     <Navbar
@@ -1189,7 +1245,7 @@ export default function ListingDetail() {
       user={user}
       lang={lang}
       toggleLanguage={toggleLanguage}
-      defaultActiveId={isHostRole ? "listings" : undefined}
+      defaultActiveId={isHostRole ? "listings" : "browse"}
     />
   );
 
@@ -1202,8 +1258,8 @@ export default function ListingDetail() {
         dir={isAr ? "rtl" : "ltr"}
       >
         {navbar}
-        <div className={`mx-auto max-w-md p-6 ${isHostRole ? "pb-28" : ""}`}>
-          <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto max-w-md p-6 pb-28 md:pb-6">
+          <div className="rounded-2xl border border-gray-100 bg-white p-8 text-center shadow-sm">
             <div className="mb-4 text-5xl">🏠</div>
             <h2 className="mb-2 text-xl font-bold text-gray-900">
               {error || t.listingNotFound}
@@ -1279,14 +1335,14 @@ export default function ListingDetail() {
   /* ----------------------------- Right-hand panel -------------------------- */
 
   const panel = authLoading ? (
-    <div className="space-y-3 rounded-2xl bg-white p-5 shadow-sm">
+    <div className="space-y-3 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
       <Skeleton className="h-9 w-1/2" />
       <Skeleton className="h-64 w-full" />
       <Skeleton className="h-12 w-full" />
     </div>
   ) : !isAuthenticated ? (
     /* Guest: login prompt, no calendar */
-    <div className="overflow-hidden rounded-2xl bg-white text-center shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white text-center shadow-sm">
       <div className="h-[3px] bg-[#e8c547]" />
       <div className="px-6 py-6">
         <div className="mb-3 text-4xl">🔒</div>
@@ -1299,7 +1355,7 @@ export default function ListingDetail() {
         <Link
           to="/login"
           state={{ from: `/listings/${id}` }}
-          className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#e8c547] text-sm font-semibold text-[#1a1a2e] no-underline active:scale-[0.98]"
+          className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1a1a2e] text-sm font-semibold text-[#e8c547] no-underline active:scale-[0.98]"
         >
           {t.logIn} →
         </Link>
@@ -1314,7 +1370,7 @@ export default function ListingDetail() {
     </div>
   ) : isGuestBooker ? (
     /* Guest booking panel */
-    <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
       <div className="h-[3px] bg-[#e8c547]" />
       <div className="px-4 pb-5 pt-4">
         <div className="mb-4 flex items-baseline gap-1">
@@ -1325,7 +1381,7 @@ export default function ListingDetail() {
         </div>
 
         {!listing.is_active && (
-          <div className="mb-4 rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-amber-800">
+          <div className="mb-4 rounded-xl bg-yellow-50 px-3.5 py-3 text-sm text-yellow-800">
             {t.listingUnavailable}
           </div>
         )}
@@ -1415,7 +1471,7 @@ export default function ListingDetail() {
               </div>
               <div className="flex items-center justify-between border-t border-gray-200 pt-2 text-sm font-semibold text-gray-900">
                 <span>{t.total}</span>
-                <span className="text-base text-emerald-700">
+                <span className="text-base text-gray-900">
                   {formatCurrency(totalPrice)}
                 </span>
               </div>
@@ -1447,7 +1503,7 @@ export default function ListingDetail() {
               isSubmitting ||
               !listing.is_active
             }
-            className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#e8c547] text-base font-bold text-[#1a1a2e] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-[#1a1a2e] text-base font-bold text-[#e8c547] transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting ? (
               <>
@@ -1463,11 +1519,11 @@ export default function ListingDetail() {
     </div>
   ) : isHost ? (
     /* Host management panel */
-    <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
-      <div className="h-[3px] bg-[#7F77DD]" />
+    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
+      <div className="h-[3px] bg-[#e8c547]" />
       <div className="px-4 pb-5 pt-4">
         <div className="mb-5 text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#EEEDFE] text-[22px]">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-yellow-100 text-[22px]">
             🏠
           </div>
           <div className="mb-1 text-lg font-bold text-gray-900">
@@ -1495,12 +1551,14 @@ export default function ListingDetail() {
             onClick={handleToggleActive}
             disabled={isTogglingActive}
             className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-              listing.is_active ? "bg-emerald-500" : "bg-gray-300"
+              listing.is_active ? "bg-[#1a1a2e]" : "bg-gray-300"
             }`}
           >
             <span
-              className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${
-                listing.is_active ? "start-[22px]" : "start-0.5"
+              className={`absolute top-0.5 h-6 w-6 rounded-full shadow transition-all ${
+                listing.is_active
+                  ? "start-[22px] bg-[#e8c547]"
+                  : "start-0.5 bg-white"
               }`}
             />
           </button>
@@ -1527,7 +1585,7 @@ export default function ListingDetail() {
         <div className="mt-5 border-t border-gray-100 pt-4 text-center">
           <Link
             to="/host/bookings"
-            className="text-sm font-medium text-blue-700 no-underline"
+            className="text-sm font-semibold text-gray-900 no-underline hover:text-yellow-600"
           >
             {t.viewAllBookings} →
           </Link>
@@ -1536,8 +1594,8 @@ export default function ListingDetail() {
     </div>
   ) : (
     /* Admin view */
-    <div className="overflow-hidden rounded-2xl bg-white text-center shadow-sm">
-      <div className="h-[3px] bg-gray-400" />
+    <div className="overflow-hidden rounded-2xl border border-gray-100 bg-white text-center shadow-sm">
+      <div className="h-[3px] bg-gray-300" />
       <div className="px-6 py-6">
         <div className="mb-3 text-5xl">👑</div>
         <div className="mb-2 text-lg font-bold text-gray-900">
@@ -1548,7 +1606,7 @@ export default function ListingDetail() {
         </p>
         <Link
           to="/admin"
-          className="mt-4 inline-block text-sm font-medium text-blue-700 no-underline"
+          className="mt-4 inline-block text-sm font-semibold text-gray-900 no-underline hover:text-yellow-600"
         >
           {t.goToAdminPanel} →
         </Link>
@@ -1608,7 +1666,7 @@ export default function ListingDetail() {
                 </div>
 
                 {images.length > 1 && (
-                  <span className="absolute bottom-3 end-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white">
+                  <span className="absolute bottom-3 end-3 rounded-full bg-white/90 px-2.5 py-1 text-xs font-semibold text-gray-900 shadow-sm">
                     {Math.min(activeImage + 1, images.length)} / {images.length}
                   </span>
                 )}
@@ -1649,7 +1707,7 @@ export default function ListingDetail() {
         {/* ================= Title block ================= */}
         <div className="mb-5">
           {categoryInfo && (
-            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-sm text-gray-600 shadow-sm">
+            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-gray-100 bg-white px-3.5 py-1.5 text-sm text-gray-600 shadow-sm">
               <span className="text-lg">{categoryInfo.icon}</span>
               <span>{isAr ? categoryInfo.labelAr : categoryInfo.labelEn}</span>
             </div>
@@ -1717,8 +1775,8 @@ export default function ListingDetail() {
         {/* ================= Details ================= */}
         <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-[1fr_360px]">
           {/* ---------- Left column ---------- */}
-          <div className="flex flex-col gap-4">
-            <SectionCard title={t.about} accent="#378ADD">
+          <div className="flex min-w-0 flex-col gap-4">
+            <SectionCard title={t.about} accent="#e8c547">
               <p className="text-sm leading-[1.75] text-gray-600">
                 {listing.description}
               </p>
@@ -1747,7 +1805,7 @@ export default function ListingDetail() {
                       key={i}
                       className="flex items-center gap-2.5 rounded-xl bg-gray-50 px-3 py-2.5 text-sm text-gray-600"
                     >
-                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FAEEDA] text-[10px] text-[#633806]">
+                      <span className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-yellow-100 text-[10px] text-yellow-800">
                         ✓
                       </span>
                       {rule}
@@ -1788,7 +1846,7 @@ export default function ListingDetail() {
 
             {/* Location: the address is shown once, under the title; this section is the map */}
             {hasMap && (
-              <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+              <section className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm">
                 <div className="p-4 pb-3">
                   <h2 className="text-base font-bold text-gray-900">
                     {isAr ? "الموقع" : "Location"}
@@ -1861,14 +1919,9 @@ export default function ListingDetail() {
       </main>
 
       {/* ================= Mobile sticky bar ================= */}
+      {/* Sits just above the bottom tab bar (which every role now has on phones) */}
       {usesSheet && !sheetOpen && (
-        <div
-          className={`fixed inset-x-0 z-30 border-t border-gray-200 bg-white px-4 pt-3 md:hidden ${
-            isHostRole
-              ? "bottom-[calc(env(safe-area-inset-bottom)+62px)] pb-3"
-              : "bottom-0 z-40 pb-[calc(env(safe-area-inset-bottom)+12px)]"
-          }`}
-        >
+        <div className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+62px)] z-30 border-t border-gray-200 bg-white px-4 py-3 md:hidden">
           <div className="mx-auto flex max-w-md items-center justify-between gap-3">
             {isHost ? (
               <>
@@ -1893,7 +1946,7 @@ export default function ListingDetail() {
                 <div className="min-w-0">
                   {nights > 0 ? (
                     <>
-                      <p className="text-base font-bold text-emerald-700">
+                      <p className="text-base font-bold text-gray-900">
                         {formatCurrency(totalPrice)}
                       </p>
                       <p className="text-xs text-gray-500">
@@ -1915,7 +1968,7 @@ export default function ListingDetail() {
                 <button
                   type="button"
                   onClick={() => setSheetOpen(true)}
-                  className="min-h-[48px] shrink-0 rounded-xl bg-[#e8c547] px-6 text-sm font-bold text-[#1a1a2e] active:scale-[0.97]"
+                  className="min-h-[48px] shrink-0 rounded-xl bg-[#1a1a2e] px-6 text-sm font-bold text-[#e8c547] active:scale-[0.97]"
                 >
                   {!isAuthenticated
                     ? `${t.logIn} →`
@@ -1939,7 +1992,7 @@ export default function ListingDetail() {
             type="button"
             aria-label={isAr ? "إغلاق" : "Close"}
             onClick={() => setSheetOpen(false)}
-            className="absolute inset-0 cursor-default border-none bg-black/50"
+            className="absolute inset-0 cursor-default border-none bg-black/40"
           />
 
           <div className="relative max-h-[92vh] overflow-y-auto rounded-t-3xl bg-gray-50 pb-[env(safe-area-inset-bottom)]">

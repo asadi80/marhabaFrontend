@@ -21,6 +21,7 @@
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
+    "@types/google.accounts": "^0.0.18",
     "@types/google.maps": "^3.55.0",
     "@types/mapbox-gl": "^3.4.1",
     "@types/node": "^20.11.0",

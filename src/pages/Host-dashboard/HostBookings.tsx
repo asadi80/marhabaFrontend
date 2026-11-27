@@ -8,6 +8,14 @@ import { apiService } from "../../services/api";
 import HostCalendar from "../../components/HostCalendar";
 
 /* ==========================================================================
+   COLOR SYSTEM  (60 / 30 / 10)
+   60%  White  -> page, cards, panels, inputs
+   30%  Black  #1a1a2e -> mobile bars, active tabs/chips, primary buttons
+   10%  Gold   #e8c547 -> accents, highlights, counters, active indicators
+   Booking STATUS colors (confirmed, pending, cancelled, ...) are kept as-is.
+========================================================================== */
+
+/* ==========================================================================
    TOKEN GUARD
    UX nicety only (redirects early when the stored token is missing/expired).
    The real security boundary is the server rejecting bad tokens.
@@ -145,6 +153,7 @@ const NAV_LINKS = [
   },
 ];
 
+// Status colors are intentionally kept (they carry meaning).
 const STATUS_CLASSES: Record<string, string> = {
   confirmed: "bg-emerald-50 text-emerald-700",
   pending: "bg-amber-50 text-amber-700",
@@ -155,7 +164,9 @@ const STATUS_CLASSES: Record<string, string> = {
 };
 
 const inputCls =
-  "w-full rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-base outline-none transition focus:border-[#e8c547] focus:ring-2 focus:ring-[#e8c547]/30";
+  "w-full rounded-xl border border-gray-300 bg-white px-3.5 py-3 text-base text-[#1a1a2e] outline-none transition focus:border-[#1a1a2e] focus:ring-2 focus:ring-[#e8c547]/60";
+
+const CARD = "rounded-2xl border border-gray-200 bg-white";
 
 /* ==========================================================================
    SMALL UI PIECES
@@ -178,9 +189,9 @@ const EmptyState: React.FC<{ icon: string; title: string; hint?: string }> = ({
   title,
   hint,
 }) => (
-  <div className="rounded-2xl bg-white p-10 text-center shadow-sm">
+  <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-10 text-center">
     <div className="mb-2 text-4xl">{icon}</div>
-    <p className="font-semibold text-gray-900">{title}</p>
+    <p className="font-semibold text-[#1a1a2e]">{title}</p>
     {hint && <p className="mt-1 text-sm text-gray-500">{hint}</p>}
   </div>
 );
@@ -200,10 +211,8 @@ const Info: React.FC<{
   children: React.ReactNode;
 }> = ({ label, wide, children }) => (
   <div className={`min-w-0 ${wide ? "col-span-2" : ""}`}>
-    <p className="text-[11px] font-medium uppercase tracking-wide text-gray-400">
-      {label}
-    </p>
-    <div className="mt-0.5 break-words text-sm font-medium text-gray-800">
+    <p className="text-[11px] font-medium text-gray-500">{label}</p>
+    <div className="mt-0.5 break-words text-sm font-medium text-[#1a1a2e]">
       {children}
     </div>
   </div>
@@ -217,6 +226,7 @@ interface ActionBtnProps {
   children: React.ReactNode;
 }
 
+// Action buttons that mirror a booking status keep their status color.
 const TONES: Record<ActionBtnProps["tone"], string> = {
   primary: "bg-[#1a1a2e] text-[#e8c547]",
   danger: "bg-red-50 text-red-700",
@@ -257,9 +267,9 @@ const HostBookings: React.FC = () => {
   const isAr = lang === "ar";
   const t: TFn = (en, ar) => (isAr ? ar : en);
   const isAuthorizedHost =
-  isAuthenticated &&
-  !!user &&
-  (user.account_type === "host" || toRole(user.role) === HOST_ROLE);
+    isAuthenticated &&
+    !!user &&
+    (user.account_type === "host" || toRole(user.role) === HOST_ROLE);
 
   /* ------------------------------ State -------------------------------- */
 
@@ -339,31 +349,30 @@ const HostBookings: React.FC = () => {
 
   /* ------------------------ Auth + role guard -------------------------- */
 
-useEffect(() => {
-  if (authLoading) return;
+  useEffect(() => {
+    if (authLoading) return;
 
-  if (!isAuthenticated || !user || !hasValidStoredToken()) {
-    navigate("/login", { replace: true });
-    return;
-  }
-
-  const isHostAccount =
-    user.account_type === "host" ||
-    toRole(user.role) === HOST_ROLE;
-
-  if (!isHostAccount) {
-    navigate("/user-dashboard", { replace: true });
-    return;
-  }
-
-  const intervalId = window.setInterval(() => {
-    if (!hasValidStoredToken()) {
+    if (!isAuthenticated || !user || !hasValidStoredToken()) {
       navigate("/login", { replace: true });
+      return;
     }
-  }, 60_000);
 
-  return () => window.clearInterval(intervalId);
-}, [authLoading, isAuthenticated, user, navigate]);
+    const isHostAccount =
+      user.account_type === "host" || toRole(user.role) === HOST_ROLE;
+
+    if (!isHostAccount) {
+      navigate("/user-dashboard", { replace: true });
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      if (!hasValidStoredToken()) {
+        navigate("/login", { replace: true });
+      }
+    }, 60_000);
+
+    return () => window.clearInterval(intervalId);
+  }, [authLoading, isAuthenticated, user, navigate]);
 
   /* ------------------------- Fetch bookings ---------------------------- */
 
@@ -821,7 +830,7 @@ useEffect(() => {
 
   return (
     <div
-      className={`min-h-screen bg-gray-50 text-gray-900 ${isAr ? "font-arabic" : "font-sans"}`}
+      className={`min-h-screen bg-white text-[#1a1a2e] ${isAr ? "font-arabic" : "font-sans"}`}
       dir={isAr ? "rtl" : "ltr"}
     >
       {/* Desktop navbar */}
@@ -834,9 +843,9 @@ useEffect(() => {
       </div>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-[#1a1a2e] px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] md:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-[#e8c547] bg-[#1a1a2e] px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] md:hidden">
         <div>
-          <p className="text-[10px] uppercase tracking-widest text-[#e8c547]/60">
+          <p className="text-[11px] font-medium text-[#e8c547]">
             {t("Host Panel", "لوحة المضيف")}
           </p>
           <h1 className="text-lg font-semibold text-white">
@@ -845,7 +854,7 @@ useEffect(() => {
         </div>
         <button
           onClick={toggleLanguage}
-          className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium text-white active:bg-white/10"
+          className="rounded-full border border-[#e8c547] px-3 py-1.5 text-xs font-semibold text-[#e8c547] active:bg-[#e8c547] active:text-[#1a1a2e]"
         >
           {isAr ? "EN" : "عربي"}
         </button>
@@ -854,11 +863,8 @@ useEffect(() => {
       {/* Toast */}
       {toast && (
         <div className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+72px)] z-50 flex justify-center px-4">
-          <div
-            className={`rounded-full px-4 py-2.5 text-sm font-medium shadow-lg ${
-              toast.ok ? "bg-[#1a1a2e] text-white" : "bg-red-600 text-white"
-            }`}
-          >
+          <div className="flex items-center gap-2 rounded-full border border-[#e8c547] bg-[#1a1a2e] px-4 py-2.5 text-sm font-medium text-white shadow-lg">
+            <span className="font-bold text-[#e8c547]">{toast.ok ? "✓" : "!"}</span>
             {toast.msg}
           </div>
         </div>
@@ -867,25 +873,25 @@ useEffect(() => {
       <main className="mx-auto max-w-4xl px-4 pb-28 pt-5 md:px-6 md:pb-12 md:pt-8">
         {/* Desktop header */}
         <div className="mb-5 hidden md:block">
-          <p className="text-[11px] uppercase tracking-widest text-gray-400">
+          <p className="text-xs font-medium text-gray-500">
             {t("Host Panel", "لوحة المضيف")}
           </p>
-          <h1 className="text-2xl font-bold">
-            {t("Bookings", "الحجوزات")}{" "}
-            <span className="text-[#b8962e]">{t("Management", "إدارة")}</span>
+          <h1 className="text-2xl font-bold text-[#1a1a2e]">
+            {t("Bookings Management", "إدارة الحجوزات")}
           </h1>
+          <div className="mt-2 h-1 w-14 rounded-full bg-[#e8c547]" />
         </div>
 
         {/* View tabs */}
         <div className="-mx-4 mb-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-          <div className="inline-flex min-w-full gap-1 rounded-2xl bg-gray-200/70 p-1 md:min-w-0">
+          <div className="inline-flex min-w-full gap-1 rounded-2xl border border-gray-200 bg-white p-1 md:min-w-0">
             {VIEWS.map((v) => (
               <button
                 key={v.id}
                 onClick={() => setView(v.id)}
                 className={`flex-1 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${
                   view === v.id
-                    ? "bg-white text-[#1a1a2e] shadow-sm"
+                    ? "bg-[#1a1a2e] text-[#e8c547]"
                     : "text-gray-500"
                 }`}
               >
@@ -903,7 +909,7 @@ useEffect(() => {
         </div>
 
         {error && (
-          <div className="mb-4 rounded-2xl bg-red-50 p-4 text-sm text-red-700">
+          <div className="mb-4 rounded-2xl border border-[#1a1a2e] bg-white p-4 text-sm font-medium text-[#1a1a2e]">
             {error}
           </div>
         )}
@@ -918,10 +924,10 @@ useEffect(() => {
                   <button
                     key={f.id}
                     onClick={() => setFilter(f.id)}
-                    className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition ${
+                    className={`flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-sm font-medium transition ${
                       filter === f.id
-                        ? "bg-[#1a1a2e] text-white"
-                        : "bg-white text-gray-600 shadow-sm"
+                        ? "border-[#1a1a2e] bg-[#1a1a2e] text-white"
+                        : "border-gray-200 bg-white text-gray-600"
                     }`}
                   >
                     {f.id === "noshow" ? "⚠️ " : ""}
@@ -930,9 +936,9 @@ useEffect(() => {
                       <span className="h-4 w-5 animate-pulse rounded-full bg-gray-200/80" />
                     ) : (
                       <span
-                        className={`rounded-full px-1.5 text-xs ${
+                        className={`rounded-full px-1.5 text-xs font-semibold ${
                           filter === f.id
-                            ? "bg-white/20 text-[#e8c547]"
+                            ? "bg-[#e8c547] text-[#1a1a2e]"
                             : "bg-gray-100 text-gray-500"
                         }`}
                       >
@@ -947,10 +953,7 @@ useEffect(() => {
             <div className="space-y-3">
               {loading &&
                 [1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className="space-y-3 rounded-2xl bg-white p-4 shadow-sm"
-                  >
+                  <div key={i} className={`space-y-3 p-4 ${CARD}`}>
                     <div className="flex justify-between gap-4">
                       <Skeleton className="h-5 w-1/2" />
                       <Skeleton className="h-5 w-20" />
@@ -1007,7 +1010,7 @@ useEffect(() => {
           (loading ? (
             <Skeleton className="h-96 w-full rounded-2xl" />
           ) : (
-            <div className="rounded-2xl bg-white p-3 shadow-sm sm:p-6">
+            <div className={`p-3 sm:p-6 ${CARD}`}>
               <HostCalendar
                 bookings={bookings}
                 onConfirmBooking={onConfirm}
@@ -1023,12 +1026,18 @@ useEffect(() => {
         {view === "dates" && (
           <div className="space-y-4">
             {/* Add blocked dates */}
-            <section className="rounded-2xl bg-white p-4 shadow-sm">
-              <h2 className="text-base font-bold">
-                {t("Block dates", "حجب تواريخ")}
-              </h2>
+            <section className={`overflow-hidden ${CARD}`}>
+              <div className="flex items-center gap-2.5 bg-[#1a1a2e] px-4 py-3">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#e8c547]">
+                  🚫
+                </span>
+                <h2 className="text-base font-bold text-white">
+                  {t("Block dates", "حجب تواريخ")}
+                </h2>
+              </div>
+              <div className="h-0.5 bg-[#e8c547]" />
 
-              <div className="mt-3 space-y-3">
+              <div className="space-y-3 p-4">
                 <select
                   value={selectedListingId}
                   onChange={(e) => setSelectedListingId(e.target.value)}
@@ -1078,7 +1087,7 @@ useEffect(() => {
                 />
 
                 {blockedDateError && (
-                  <div className="rounded-xl bg-red-50 px-3.5 py-3 text-sm font-medium text-red-700">
+                  <div className="rounded-xl border border-[#1a1a2e] bg-white px-3.5 py-3 text-sm font-medium text-[#1a1a2e]">
                     {blockedDateError}
                   </div>
                 )}
@@ -1126,7 +1135,7 @@ useEffect(() => {
       </main>
 
       {/* Mobile bottom tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#e8c547] bg-[#1a1a2e] pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul className="mx-auto flex max-w-md">
           {NAV_LINKS.map((item) => {
             const active = location.pathname === item.href;
@@ -1135,7 +1144,7 @@ useEffect(() => {
                 <Link
                   to={item.href}
                   className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${
-                    active ? "text-[#1a1a2e]" : "text-gray-400"
+                    active ? "text-[#e8c547]" : "text-gray-400"
                   }`}
                 >
                   <span
@@ -1238,18 +1247,18 @@ const BookingCard: React.FC<BookingCardProps> = ({
     (booking.status === "cancelled" && !isNoShow);
 
   return (
-    <div className="overflow-hidden rounded-2xl bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white">
       <div className="p-4">
         {/* Title + price */}
         <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 truncate text-[15px] font-semibold">
+          <h3 className="min-w-0 truncate text-[15px] font-semibold text-[#1a1a2e]">
             {booking.listing?.title || t("Listing", "الإعلان")}
           </h3>
           <div className="shrink-0 text-end">
-            <p className="text-[15px] font-bold">
+            <p className="text-[15px] font-bold text-[#1a1a2e]">
               {formatCurrency(booking.total_price)}
             </p>
-            <p className="text-[10px] uppercase tracking-wide text-gray-400">
+            <p className="text-[11px] text-gray-500">
               {t("Total Price", "السعر الإجمالي")}
             </p>
           </div>
@@ -1280,7 +1289,7 @@ const BookingCard: React.FC<BookingCardProps> = ({
         </div>
 
         {/* Stay details */}
-        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl bg-gray-50 p-3">
+        <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-xl border border-[#e8c547]/60 bg-[#e8c547]/10 p-3">
           <Info label={t("Check In", "تسجيل الوصول")}>
             {formatDate(booking.check_in)}
           </Info>
@@ -1305,7 +1314,7 @@ const BookingCard: React.FC<BookingCardProps> = ({
               <a
                 href={`tel:${booking.user.phone_number}`}
                 dir="ltr"
-                className="text-[#1a1a2e] underline"
+                className="text-[#1a1a2e] underline decoration-[#e8c547] decoration-2 underline-offset-4"
               >
                 {booking.user.phone_number}
               </a>
@@ -1317,7 +1326,7 @@ const BookingCard: React.FC<BookingCardProps> = ({
             {booking.user?.email ? (
               <a
                 href={`mailto:${booking.user.email}`}
-                className="text-[#1a1a2e] underline"
+                className="text-[#1a1a2e] underline decoration-[#e8c547] decoration-2 underline-offset-4"
               >
                 {booking.user.email}
               </a>
@@ -1332,7 +1341,7 @@ const BookingCard: React.FC<BookingCardProps> = ({
 
         {/* Timestamps */}
         {(booking.checked_in_at || booking.checked_out_at) && (
-          <div className="mt-3 grid grid-cols-1 gap-3 border-t border-gray-100 pt-3 sm:grid-cols-2">
+          <div className="mt-3 grid grid-cols-1 gap-3 border-t border-gray-200 pt-3 sm:grid-cols-2">
             {booking.checked_in_at && (
               <Info label={t("Arrived at", "وقت الوصول")}>
                 {new Date(booking.checked_in_at).toLocaleString()}
@@ -1346,13 +1355,13 @@ const BookingCard: React.FC<BookingCardProps> = ({
           </div>
         )}
 
-        <p className="mt-3 text-xs text-gray-400">
+        <p className="mt-3 text-xs text-gray-500">
           {t("Booked on", "تم الحجز في")} {formatDate(booking.created_at)}
         </p>
       </div>
 
       {/* Actions */}
-      <div className="space-y-2 border-t border-gray-100 bg-gray-50/60 p-3">
+      <div className="space-y-2 border-t border-gray-200 bg-white p-3">
         {hasActions && (
           <div className="flex flex-wrap gap-2">
             {booking.status === "pending" && (
@@ -1470,7 +1479,7 @@ const BookingCard: React.FC<BookingCardProps> = ({
 
         <Link
           to={`/listings/${booking.listing_id}`}
-          className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-gray-700 ring-1 ring-gray-200 active:scale-[0.98]"
+          className="flex min-h-[44px] w-full items-center justify-center rounded-xl bg-white text-sm font-semibold text-[#1a1a2e] ring-1 ring-[#1a1a2e] transition hover:bg-[#e8c547]/15 active:scale-[0.98]"
         >
           {t("View Listing", "عرض الإعلان")} →
         </Link>
@@ -1555,10 +1564,7 @@ const BlockedDatesPanel: React.FC<BlockedDatesPanelProps> = ({
         const days = dayCount(listing.ranges);
 
         return (
-          <section
-            key={listing.id}
-            className="rounded-2xl bg-white p-4 shadow-sm"
-          >
+          <section key={listing.id} className={`p-4 ${CARD}`}>
             <div className="mb-3 flex items-center gap-3">
               {listing.image && (
                 <img
@@ -1569,7 +1575,7 @@ const BlockedDatesPanel: React.FC<BlockedDatesPanelProps> = ({
               )}
 
               <div className="min-w-0">
-                <h3 className="truncate text-sm font-semibold">
+                <h3 className="truncate text-sm font-semibold text-[#1a1a2e]">
                   {listing.title}
                 </h3>
                 <p className="text-xs text-gray-500">
@@ -1585,21 +1591,23 @@ const BlockedDatesPanel: React.FC<BlockedDatesPanelProps> = ({
               {listing.ranges.map((range, i) => (
                 <div
                   key={range.id || `${range.startDate}-${range.endDate}-${i}`}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-red-50 px-3 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white px-3 py-2.5"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-red-100">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#1a1a2e]">
                       🚫
                     </span>
 
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-red-800">
+                      <p className="text-sm font-medium text-[#1a1a2e]">
                         {formatDate(range.startDate)}{" "}
-                        <span className="text-red-300">{isAr ? "←" : "→"}</span>{" "}
+                        <span className="font-bold text-[#e8c547]">
+                          {isAr ? "←" : "→"}
+                        </span>{" "}
                         {formatDate(range.endDate)}
                       </p>
                       {range.reason && (
-                        <span className="mt-1 inline-block rounded-full bg-white/80 px-2.5 py-0.5 text-xs text-gray-600">
+                        <span className="mt-1 inline-block rounded-full bg-[#e8c547]/25 px-2.5 py-0.5 text-xs text-[#1a1a2e]">
                           {range.reason}
                         </span>
                       )}
@@ -1611,7 +1619,7 @@ const BlockedDatesPanel: React.FC<BlockedDatesPanelProps> = ({
                     disabled={!range.id || deletingId === range.id}
                     onClick={() => range.id && onDelete(listing.id, range.id)}
                     aria-label={t("Delete", "حذف")}
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-red-700 active:scale-95 disabled:opacity-50"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gray-300 bg-white text-[#1a1a2e] active:scale-95 disabled:opacity-50"
                   >
                     {deletingId === range.id ? <Spinner /> : "🗑️"}
                   </button>
@@ -1624,15 +1632,15 @@ const BlockedDatesPanel: React.FC<BlockedDatesPanelProps> = ({
 
       {/* Listings with nothing blocked: one line instead of repeating the same message per listing */}
       {withoutDates.length > 0 && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm">
-          <p className="text-sm font-semibold text-gray-700">
+        <section className={`p-4 ${CARD}`}>
+          <p className="text-sm font-semibold text-[#1a1a2e]">
             {t("No unavailable dates", "لا توجد تواريخ غير متاحة")}
           </p>
           <div className="mt-2 flex flex-wrap gap-2">
             {withoutDates.map((l) => (
               <span
                 key={l.id}
-                className="rounded-full bg-gray-100 px-3 py-1 text-xs text-gray-600"
+                className="rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-gray-600"
               >
                 {l.title}
               </span>
@@ -1680,11 +1688,8 @@ const BlockedUsersPanel: React.FC<BlockedUsersPanelProps> = ({
   return (
     <div className="space-y-3">
       {blockedUsers.map((entry) => (
-        <div
-          key={entry.id}
-          className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm"
-        >
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-50 text-sm font-semibold text-red-700">
+        <div key={entry.id} className={`flex items-center gap-3 p-4 ${CARD}`}>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] text-sm font-semibold text-[#e8c547]">
             {entry.user_name
               ?.split(" ")
               .map((n) => n[0])
@@ -1694,13 +1699,15 @@ const BlockedUsersPanel: React.FC<BlockedUsersPanelProps> = ({
           </div>
 
           <div className="min-w-0 flex-1">
-            <p className="truncate font-semibold">{entry.user_name}</p>
+            <p className="truncate font-semibold text-[#1a1a2e]">
+              {entry.user_name}
+            </p>
             <p className="truncate text-xs text-gray-500">{entry.user_email}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
-              <Badge cls="bg-amber-50 text-amber-700">
+              <Badge cls="bg-[#e8c547]/25 text-[#1a1a2e]">
                 {reasonLabel(entry.reason)}
               </Badge>
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-gray-500">
                 {t("Since", "منذ")}{" "}
                 {new Date(entry.created_at).toLocaleDateString("en-US", {
                   year: "numeric",
@@ -1714,10 +1721,10 @@ const BlockedUsersPanel: React.FC<BlockedUsersPanelProps> = ({
           <button
             onClick={() => onUnblock(entry.user_id)}
             disabled={unblockLoading === entry.user_id}
-            className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-emerald-50 px-3.5 text-sm font-semibold text-emerald-700 active:scale-95 disabled:opacity-50"
+            className="flex min-h-[40px] shrink-0 items-center gap-2 rounded-xl bg-[#1a1a2e] px-3.5 text-sm font-semibold text-[#e8c547] active:scale-95 disabled:opacity-50"
           >
             {unblockLoading === entry.user_id ? (
-              <Spinner />
+              <Spinner light />
             ) : (
               `🔓 ${t("Unblock", "إلغاء الحظر")}`
             )}

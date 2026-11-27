@@ -150,12 +150,8 @@ export default function Home() {
   ];
 
   const cardColors = [
-    "bg-amber-50",
-    "bg-sky-50",
-    "bg-purple-50",
-    "bg-emerald-50",
-    "bg-pink-50",
-    "bg-lime-50",
+    "bg-gray-100",
+    "bg-yellow-50",
   ];
 
   const activeCat = categories.find((c) => c.key === activeCategory);
@@ -506,7 +502,7 @@ export default function Home() {
               onClick={getUserLocation}
               disabled={listingsLoading}
               aria-label={tr("Show listings near me", "أظهر القريب مني")}
-              className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border-none bg-[#1a1a2e] px-4 text-[12px] font-medium text-yellow-400 transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex min-h-[40px] cursor-pointer items-center gap-2 rounded-full border-none bg-[#1a1a2e] px-4 text-[12px] font-medium text-yellow-400 shadow-sm transition hover:bg-black active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <span>📍</span>
 
@@ -549,8 +545,8 @@ export default function Home() {
                   aria-label={tr(`Select ${v} km`, `اختيار ${v} كم`)}
                   className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-sm font-medium transition active:scale-95 ${
                     distance === v
-                      ? "bg-[#1a1a2e] text-yellow-400"
-                      : "bg-white text-gray-600 shadow-sm"
+                      ? "bg-[#1a1a2e] text-yellow-400 shadow-sm"
+                      : "border border-gray-200 bg-white text-gray-600 hover:border-gray-300"
                   }`}
                 >
                   {v} {tr("km", "كم")}
@@ -567,7 +563,7 @@ export default function Home() {
           userLocation={userCoords}
           isAr={isAr}
           onSelect={(id) => navigate(`/listings/${id}`)}
-          className="mb-6 h-[280px] w-full overflow-hidden rounded-2xl border border-gray-100 sm:mb-8 sm:h-[520px]"
+          className="mb-6 h-[280px] w-full overflow-hidden rounded-2xl border border-gray-200 shadow-sm sm:mb-8 sm:h-[520px]"
         />
 
         {/* Loading: card placeholders */}
@@ -576,7 +572,7 @@ export default function Home() {
             {[1, 2, 3, 4].map((i) => (
               <div
                 key={i}
-                className="overflow-hidden rounded-2xl bg-white shadow-sm"
+                className="overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm"
               >
                 <Skeleton className="aspect-[4/3] w-full rounded-none" />
                 <div className="space-y-2 p-4">
@@ -589,7 +585,7 @@ export default function Home() {
           </div>
         ) : filteredListings.length === 0 ? (
           /* Empty state */
-          <div className="rounded-2xl bg-white px-6 py-14 text-center shadow-sm">
+          <div className="rounded-2xl border border-gray-100 bg-white px-6 py-14 text-center shadow-sm">
             <div className="mb-3 text-5xl">
               {activeCat ? activeCat.icon : "🏠"}
             </div>
@@ -609,14 +605,14 @@ export default function Home() {
             {activeCategory ? (
               <button
                 onClick={() => setActiveCategory(null)}
-                className="min-h-[44px] cursor-pointer rounded-xl border-none bg-[#1a1a2e] px-5 text-sm font-semibold text-yellow-400 active:scale-95"
+                className="min-h-[44px] cursor-pointer rounded-xl border-none bg-[#1a1a2e] px-5 text-sm font-semibold text-yellow-400 hover:bg-black active:scale-95"
               >
                 {tr("← Show all stays", "← عرض كل الإقامات")}
               </button>
             ) : (
               <button
                 onClick={getUserLocation}
-                className="min-h-[44px] cursor-pointer rounded-xl border-none bg-[#1a1a2e] px-5 text-sm font-semibold text-yellow-400 active:scale-95"
+                className="min-h-[44px] cursor-pointer rounded-xl border-none bg-[#1a1a2e] px-5 text-sm font-semibold text-yellow-400 hover:bg-black active:scale-95"
               >
                 {tr("Try again", "حاول مرة أخرى")} →
               </button>
@@ -633,7 +629,7 @@ export default function Home() {
                 <div
                   key={listing.id ?? index}
                   onClick={() => navigate(`/listings/${listing.id}`)}
-                  className="cursor-pointer overflow-hidden rounded-2xl bg-white shadow-sm transition active:scale-[0.99] md:hover:-translate-y-1 md:hover:shadow-lg"
+                  className="cursor-pointer overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition active:scale-[0.99] md:hover:-translate-y-1 md:hover:shadow-lg"
                 >
                   <div
                     className={`relative aspect-[4/3] w-full overflow-hidden ${cardColors[index % cardColors.length]}`}
@@ -678,7 +674,7 @@ export default function Home() {
 
                     {/* DISTANCE */}
                     {dist !== undefined && dist !== null && (
-                      <div className="absolute bottom-3 end-3 rounded-full bg-black/70 px-2.5 py-1 text-[11px] font-medium text-white">
+                      <div className="absolute bottom-3 end-3 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-gray-900 shadow-sm">
                         📍 {Number(dist).toFixed(1)} {tr("km", "كم")}
                       </div>
                     )}
@@ -696,8 +692,10 @@ export default function Home() {
                       </div>
                     )}
 
-                    <div className="mt-1.5 text-sm text-gray-900">
-                      <strong className="font-bold">{listing.price}</strong>{" "}
+                    <div className="mt-1.5 text-sm text-gray-600">
+                      <strong className="font-bold text-gray-900">
+                        {listing.price}
+                      </strong>{" "}
                       {tr("LYD", "دينار")} / {tr("night", "ليلة")}
                     </div>
                   </div>
@@ -710,7 +708,7 @@ export default function Home() {
 
       {/* ========================== STATS ========================== */}
 
-      <div className="my-6 bg-[#1a1a2e] px-4 py-9 sm:my-10 sm:px-6 sm:py-12">
+      <div className="my-6 border-y border-gray-100 bg-white px-4 py-8 sm:my-10 sm:px-6 sm:py-10">
         <div className="mx-auto grid max-w-3xl grid-cols-2 gap-6 text-center sm:grid-cols-4">
           {[
             {
@@ -736,19 +734,19 @@ export default function Home() {
           ].map(({ val, suffix, label }) => (
             <div key={label}>
               <div
-                className={`mb-1.5 text-[clamp(24px,5vw,38px)] font-bold leading-none text-white ${isAr ? "font-arabic" : ""}`}
+                className={`mb-1.5 text-[clamp(24px,5vw,38px)] font-bold leading-none text-gray-900 ${isAr ? "font-arabic" : ""}`}
               >
                 {statsLoading ? (
-                  <Skeleton className="mx-auto h-9 w-16 !bg-white/15" />
+                  <Skeleton className="mx-auto h-9 w-16 !bg-gray-200" />
                 ) : (
                   <>
                     {val}
-                    <span className="text-yellow-400">{suffix}</span>
+                    <span className="text-yellow-500">{suffix}</span>
                   </>
                 )}
               </div>
 
-              <div className="text-[11px] uppercase tracking-widest text-white/40 sm:text-[12px]">
+              <div className="text-[11px] uppercase tracking-widest text-gray-500 sm:text-[12px]">
                 {label}
               </div>
             </div>
@@ -781,14 +779,14 @@ export default function Home() {
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           {/* TRAVELER */}
 
-          <div className="relative flex min-h-[300px] flex-col justify-end overflow-hidden rounded-2xl bg-white p-6 shadow-sm sm:min-h-[340px] sm:p-9">
+          <div className="relative flex min-h-[300px] flex-col justify-end overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:min-h-[340px] sm:p-9">
             <div
               className={`absolute top-6 text-4xl sm:top-7 sm:text-5xl ${isAr ? "left-6 sm:left-7" : "right-6 sm:right-7"}`}
             >
               ✈️
             </div>
 
-            <span className="mb-3 inline-block w-fit rounded-full bg-[#0C447C22] px-3 py-1 text-[11px] font-semibold text-[#0C447C]">
+            <span className="mb-3 inline-block w-fit rounded-full bg-gray-100 px-3 py-1 text-[11px] font-semibold text-gray-700">
               {content.traveler}
             </span>
 
@@ -813,7 +811,7 @@ export default function Home() {
                   key={p}
                   className="flex items-center gap-2.5 text-[13px] text-gray-700"
                 >
-                  <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#0C447C]">
+                  <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-[#1a1a2e]">
                     <Check stroke="#fff" />
                   </span>
                   {p}
@@ -824,7 +822,7 @@ export default function Home() {
             {showGuestUI && (
               <Link
                 to="/signup"
-                className="inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-xl bg-[#1a1a2e] px-5 text-[13px] font-semibold text-yellow-400 no-underline active:scale-[0.97]"
+                className="inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-xl bg-[#1a1a2e] px-5 text-[13px] font-semibold text-yellow-400 no-underline shadow-sm hover:bg-black active:scale-[0.97]"
               >
                 {content.getStartedAs} {content.traveler?.toLowerCase()} →
               </Link>
@@ -833,24 +831,24 @@ export default function Home() {
 
           {/* HOST */}
 
-          <div className="relative flex min-h-[300px] flex-col justify-end overflow-hidden rounded-2xl bg-[#1a1a2e] p-6 sm:min-h-[340px] sm:p-9">
+          <div className="relative flex min-h-[300px] flex-col justify-end overflow-hidden rounded-2xl border border-yellow-200  p-6 shadow-sm sm:min-h-[340px] sm:p-9">
             <div
               className={`absolute top-6 text-4xl sm:top-7 sm:text-5xl ${isAr ? "left-6 sm:left-7" : "right-6 sm:right-7"}`}
             >
               🏠
             </div>
 
-            <span className="mb-3 inline-block w-fit rounded-full bg-yellow-400/15 px-3 py-1 text-[11px] font-semibold text-yellow-400">
+            <span className="mb-3 inline-block w-fit rounded-full bg-yellow-400/30 px-3 py-1 text-[11px] font-semibold text-yellow-800">
               {content.host}
             </span>
 
             <div
-              className={`mb-3 text-[20px] font-bold leading-[1.2] text-white sm:text-[24px] ${isAr ? "font-arabic" : ""}`}
+              className={`mb-3 text-[20px] font-bold leading-[1.2] text-gray-900 sm:text-[24px] ${isAr ? "font-arabic" : ""}`}
             >
               {content.hostTagline}
             </div>
 
-            <p className="mb-5 text-[13px] leading-[1.7] text-white/50">
+            <p className="mb-5 text-[13px] leading-[1.7] text-gray-600">
               {content.hostDesc}
             </p>
 
@@ -863,7 +861,7 @@ export default function Home() {
               ].map((p) => (
                 <li
                   key={p}
-                  className="flex items-center gap-2.5 text-[13px] text-white/80"
+                  className="flex items-center gap-2.5 text-[13px] text-gray-700"
                 >
                   <span className="flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full bg-yellow-400">
                     <Check stroke="#1a1a2e" />
@@ -876,7 +874,7 @@ export default function Home() {
             {showGuestUI && (
               <Link
                 to="/signup"
-                className="inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-xl bg-yellow-400 px-5 text-[13px] font-semibold text-[#1a1a2e] no-underline active:scale-[0.97]"
+                className="inline-flex min-h-[44px] w-fit items-center gap-1.5 rounded-xl bg-[#1a1a2e] px-5 text-[13px] font-semibold text-yellow-400 no-underline shadow-sm hover:bg-black active:scale-[0.97]"
               >
                 {content.getStartedAs} {content.host?.toLowerCase()} →
               </Link>
@@ -889,33 +887,33 @@ export default function Home() {
 
       {showGuestUI && (
         <div className="mx-auto max-w-screen-xl px-4 py-6 sm:px-6 sm:py-10">
-          <div className="relative overflow-hidden rounded-2xl bg-[#1a1a2e] px-6 py-12 text-center sm:px-12 sm:py-16">
+          <div className="relative overflow-hidden rounded-2xl border border-gray-100 bg-white px-6 py-12 text-center shadow-sm sm:px-12 sm:py-16">
             <div className="relative z-10">
-              <div className="mb-3 text-[10px] uppercase tracking-[0.12em] text-yellow-400/60">
+              <div className="mb-3 text-[10px] uppercase tracking-[0.12em] text-yellow-700">
                 {content.ready}
               </div>
 
               <h2
-                className={`mb-3 text-[clamp(22px,5vw,36px)] font-bold leading-[1.15] text-white ${isAr ? "font-arabic" : ""}`}
+                className={`mb-3 text-[clamp(22px,5vw,36px)] font-bold leading-[1.15] text-gray-900 ${isAr ? "font-arabic" : ""}`}
               >
                 {content.ctaTitle}
               </h2>
 
-              <p className="mx-auto mb-7 max-w-[460px] text-sm leading-[1.75] text-white/45 sm:text-[15px]">
+              <p className="mx-auto mb-7 max-w-[460px] text-sm leading-[1.75] text-gray-500 sm:text-[15px]">
                 {content.ctaDesc}
               </p>
 
               <div className="flex flex-wrap justify-center gap-3">
                 <Link
                   to="/signup"
-                  className="flex min-h-[48px] items-center rounded-xl bg-yellow-400 px-7 text-sm font-bold text-[#1a1a2e] no-underline active:scale-[0.97]"
+                  className="flex min-h-[48px] items-center rounded-xl bg-[#1a1a2e] px-7 text-sm font-bold text-yellow-400 no-underline shadow-sm hover:bg-black active:scale-[0.97]"
                 >
                   {content.createAccount} →
                 </Link>
 
                 <Link
                   to="/login"
-                  className="flex min-h-[48px] items-center rounded-xl border border-white/20 bg-white/10 px-7 text-sm font-medium text-white no-underline active:scale-[0.97]"
+                  className="flex min-h-[48px] items-center rounded-xl border border-gray-300 bg-white px-7 text-sm font-medium text-gray-900 no-underline hover:bg-gray-50 active:scale-[0.97]"
                 >
                   {content.signIn}
                 </Link>

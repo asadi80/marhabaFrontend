@@ -202,6 +202,28 @@ const PinIcon = ({ size = 14 }: { size?: number }) => (
   </svg>
 );
 
+// Read-only row used in the "My info" tab
+const InfoField = ({
+  label,
+  children,
+  capitalize,
+}: {
+  label: string;
+  children: React.ReactNode;
+  capitalize?: boolean;
+}) => (
+  <div className="min-w-0">
+    <p className="mb-1 text-xs font-medium text-gray-500">{label}</p>
+    <div
+      className={`break-words rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm text-gray-800 ${
+        capitalize ? "capitalize" : ""
+      }`}
+    >
+      {children}
+    </div>
+  </div>
+);
+
 /* ==========================================================================
    COMPONENT
 ========================================================================== */
@@ -209,7 +231,12 @@ const PinIcon = ({ size = 14 }: { size?: number }) => (
 export default function UserDashboard() {
   const navigate = useNavigate();
 
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const {
+    user,
+    isAuthenticated,
+    isLoading: authLoading,
+    updateUser,
+  } = useAuth();
   const { lang, toggleLanguage } = useLanguage();
 
   const isAr = lang === "ar";
@@ -229,6 +256,12 @@ export default function UserDashboard() {
   const [activeMarkerId, setActiveMarkerId] = useState<string | null>(null);
   const [cancellingId, setCancellingId] = useState<string | null>(null);
 
+  // "My info" tab: editable phone number
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [savingPhone, setSavingPhone] = useState(false);
+  const [phoneError, setPhoneError] = useState("");
+  const [phoneSuccess, setPhoneSuccess] = useState("");
+
   const [toast, setToast] = useState<{ msg: string; ok: boolean } | null>(null);
   const notify = useCallback(
     (msg: string, ok = true) => setToast({ msg, ok }),
@@ -240,6 +273,11 @@ export default function UserDashboard() {
     const id = window.setTimeout(() => setToast(null), 3200);
     return () => window.clearTimeout(id);
   }, [toast]);
+
+  // Keep the phone field in sync with the logged-in user
+  useEffect(() => {
+    setPhoneNumber((user as any)?.phone_number || "");
+  }, [(user as any)?.phone_number]);
 
   const isAuthorizedUser =
     isAuthenticated && !!user && toRole((user as any).role) === USER_ROLE;
@@ -573,6 +611,72 @@ export default function UserDashboard() {
     }
   };
 
+  // Save the customer's phone number (same endpoint the host settings page uses)
+  const handleSavePhone = async () => {
+    setPhoneError("");
+    setPhoneSuccess("");
+
+    const normalizedPhone = phoneNumber.trim();
+
+    // Allow an empty value to clear the phone number.
+    if (normalizedPhone && !/^\+?[0-9\s\-()]{6,20}$/.test(normalizedPhone)) {
+      setPhoneError(
+        t("Please enter a valid phone number.", "يرجى إدخال رقم هاتف صحيح."),
+      );
+      return;
+    }
+
+    try {
+      setSavingPhone(true);
+
+      const response = await apiService.putProtectedData("/api/v1/auth/me", {
+        phone_number: normalizedPhone || null,
+      });
+
+      if (!response.success) {
+        throw new Error(
+          response.message ||
+            t("Failed to update phone number.", "فشل تحديث رقم الهاتف."),
+        );
+      }
+
+      const updatedUser = response.data?.user;
+
+      if (!updatedUser) {
+        throw new Error(
+          t(
+            "Phone number was saved, but the updated profile was not returned. Please refresh.",
+            "تم حفظ رقم الهاتف، لكن لم يتم إرجاع بيانات الحساب المحدثة. يرجى تحديث الصفحة.",
+          ),
+        );
+      }
+
+      // Update the authenticated user in AuthContext.
+      updateUser(updatedUser);
+
+      setPhoneNumber(updatedUser.phone_number || "");
+
+      setPhoneSuccess(
+        t("Phone number updated successfully.", "تم تحديث رقم الهاتف بنجاح."),
+      );
+      notify(
+        t("Phone number updated successfully.", "تم تحديث رقم الهاتف بنجاح."),
+      );
+    } catch (error: any) {
+      console.error("Phone number update failed:", error);
+
+      setPhoneError(
+        error?.message ||
+          t(
+            "Unable to update phone number. Please try again.",
+            "تعذر تحديث رقم الهاتف. يرجى المحاولة مرة أخرى.",
+          ),
+      );
+    } finally {
+      setSavingPhone(false);
+    }
+  };
+
   /* ------------------------------ Guards -------------------------------- */
 
   // Only wait for auth. Listings and bookings never block the page.
@@ -591,6 +695,7 @@ export default function UserDashboard() {
       label: `${t("Bookings", "الحجوزات")}${bookingsLoading ? "" : ` (${bookings.length})`}`,
       icon: "📅",
     },
+    { id: "profile", label: t("My Info", "معلوماتي"), icon: "👤" },
     {
       id: "listings",
       label: t("Browse Listings", "تصفح العقارات"),
@@ -612,7 +717,8 @@ export default function UserDashboard() {
         lang={lang}
         toggleLanguage={toggleLanguage}
         onTabChange={(tabId: string) => {
-          if (tabId === "nearby" || tabId === "bookings") setActiveTab(tabId);
+          if (tabId === "nearby" || tabId === "bookings" || tabId === "profile")
+            setActiveTab(tabId);
         }}
         defaultActiveId={activeTab}
       />
@@ -909,7 +1015,16 @@ export default function UserDashboard() {
                 </Link>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+              <div
+                className="
+    grid
+    w-full
+    min-w-0
+    gap-4
+    [grid-template-columns:repeat(auto-fit,minmax(min(100%,520px),1fr))]
+  "
+              >
+                {" "}
                 {bookings.map((booking) => {
                   const {
                     bg: statusBg,
@@ -945,7 +1060,7 @@ export default function UserDashboard() {
                   return (
                     <article
                       key={booking.id}
-                      className="overflow-hidden rounded-2xl bg-white shadow-sm"
+                      className="w-full min-w-0 overflow-hidden rounded-2xl bg-white shadow-sm"
                     >
                       <div className="p-4">
                         <div className="flex items-start justify-between gap-3">
@@ -1042,6 +1157,132 @@ export default function UserDashboard() {
                 })}
               </div>
             )}
+          </div>
+        )}
+
+        {/* ========================= MY INFO ========================= */}
+        {activeTab === "profile" && (
+          <div className="mx-auto max-w-2xl">
+            <h2 className="mb-3 text-lg font-bold text-gray-900">
+              {t("My info", "معلوماتي")}
+            </h2>
+
+            <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
+              {/* Header */}
+              <div className="flex items-center gap-3 border-b border-gray-100 px-4 py-4 sm:px-5">
+                <div
+                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-base font-semibold"
+                  style={{ background: avatarBg, color: avatarColor }}
+                >
+                  {initials}
+                </div>
+                <div className="min-w-0">
+                  <p className="truncate text-lg font-bold text-gray-900">
+                    {user!.name || "-"}
+                  </p>
+                  <p className="truncate text-sm text-gray-500">
+                    {(user as any)?.email || "-"}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-4 p-4 sm:p-5">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <InfoField label={t("Name", "الاسم")}>
+                    {user!.name || "-"}
+                  </InfoField>
+
+                  <InfoField label={t("Email", "البريد الإلكتروني")}>
+                    {(user as any)?.email || "-"}
+                  </InfoField>
+
+                  <InfoField label={t("Account Type", "نوع الحساب")} capitalize>
+                    {(user as any)?.account_type ||
+                      (user as any)?.role ||
+                      USER_ROLE}
+                  </InfoField>
+
+                  <InfoField label={t("Member since", "عضو منذ")}>
+                    {memberSince ? formatDate(memberSince) : "-"}
+                  </InfoField>
+
+                  <InfoField label={t("Total bookings", "إجمالي الحجوزات")}>
+                    {bookingsLoading ? (
+                      <Skeleton className="h-4 w-8" />
+                    ) : (
+                      bookings.length
+                    )}
+                  </InfoField>
+                </div>
+
+                {/* Editable phone number */}
+                <div>
+                  <p className="mb-1 text-xs font-medium text-gray-500">
+                    {t("Phone Number", "رقم الهاتف")}
+                  </p>
+
+                  <div className="rounded-xl border border-gray-200 bg-white p-3">
+                    <div className="flex flex-col gap-3 sm:flex-row">
+                      <input
+                        type="tel"
+                        value={phoneNumber}
+                        onChange={(e) => {
+                          setPhoneNumber(e.target.value);
+                          setPhoneError("");
+                          setPhoneSuccess("");
+                        }}
+                        placeholder={t(
+                          "Enter your phone number",
+                          "أدخل رقم هاتفك",
+                        )}
+                        dir="ltr"
+                        disabled={savingPhone}
+                        className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none transition focus:border-[#1a1a2e] focus:bg-white focus:ring-2 focus:ring-yellow-400/30 disabled:opacity-60"
+                      />
+
+                      <button
+                        type="button"
+                        onClick={handleSavePhone}
+                        disabled={
+                          savingPhone ||
+                          phoneNumber.trim() ===
+                            ((user as any)?.phone_number || "")
+                        }
+                        className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1a1a2e] px-5 py-2.5 text-sm font-semibold text-[#e8c547] transition hover:bg-black active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        {savingPhone ? (
+                          <>
+                            <Spinner />
+                            {t("Saving...", "جاري الحفظ...")}
+                          </>
+                        ) : (
+                          <>✓ {t("Save", "حفظ")}</>
+                        )}
+                      </button>
+                    </div>
+
+                    {phoneError && (
+                      <p className="mt-2 text-sm font-medium text-red-600">
+                        {phoneError}
+                      </p>
+                    )}
+
+                    {phoneSuccess && (
+                      <p className="mt-2 text-sm font-medium text-emerald-600">
+                        ✓ {phoneSuccess}
+                      </p>
+                    )}
+                  </div>
+
+                  <p className="mt-2 text-xs text-gray-400">
+                    {t(
+                      "Hosts may use this number to contact you about your bookings.",
+                      "قد يستخدم المضيفون هذا الرقم للتواصل معك بخصوص حجوزاتك.",
+                    )}
+                  </p>
+                </div>
+              </div>
+            </section>
           </div>
         )}
       </main>

@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useAuth } from "../../context/AuthContext";
 import Footer from "../../components/Footer";
 
 type Language = "en" | "ar";
@@ -58,6 +58,14 @@ type SafetyContent = {
 };
 
 type SafetyColor = "#2563eb" | "#059669" | "#d97706" | "#dc2626";
+
+// Where the "Dashboard" tab goes for each role. Make sure these match your router.
+const DASHBOARD_PATHS: Record<string, string> = {
+  host: "/host-dashboard",
+  admin: "/admin-dashboard",
+  super_admin: "/admin-dashboard",
+  user: "/user-dashboard",
+};
 
 const content: Record<Language, SafetyContent> = {
   en: {
@@ -420,6 +428,14 @@ const content: Record<Language, SafetyContent> = {
   },
 };
 
+// All sections now share one neutral yellow style (the `color` field in the data is kept, just not used for color).
+const neutralColors = {
+  bg: "bg-yellow-50",
+  border: "border-yellow-200",
+  text: "text-gray-800",
+  dot: "bg-yellow-400",
+};
+
 const sectionColorMap: Record<
   SafetyColor,
   {
@@ -429,47 +445,47 @@ const sectionColorMap: Record<
     dot: string;
   }
 > = {
-  "#2563eb": {
-    bg: "bg-blue-50",
-    border: "border-blue-200",
-    text: "text-blue-700",
-    dot: "bg-blue-500",
-  },
-  "#059669": {
-    bg: "bg-emerald-50",
-    border: "border-emerald-200",
-    text: "text-emerald-700",
-    dot: "bg-emerald-500",
-  },
-  "#d97706": {
-    bg: "bg-amber-50",
-    border: "border-amber-200",
-    text: "text-amber-700",
-    dot: "bg-amber-500",
-  },
-  "#dc2626": {
-    bg: "bg-red-50",
-    border: "border-red-200",
-    text: "text-red-700",
-    dot: "bg-red-500",
-  },
+  "#2563eb": neutralColors,
+  "#059669": neutralColors,
+  "#d97706": neutralColors,
+  "#dc2626": neutralColors,
 };
 
 export default function SafetyInfoPage() {
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
 
   const { lang, toggleLanguage } = useLanguage();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const c = content[lang as Language];
   const isAr = lang === "ar";
 
-  const navLinks = [
-    {
-      id: "home",
-      label: isAr ? "→ الرئيسية" : "← Home",
-      href: "/",
-    },
+  // Same links (with icons) as the Home page, so phones get the bottom tab bar.
+  const role = String(user?.role || "").toLowerCase();
+
+  const baseLinks = [
+    { id: "home", label: "Home", labelAr: "الرئيسية", href: "/", icon: "🏡" },
+    { id: "listings", label: "Browse", labelAr: "تصفح", href: "/listings", icon: "🔍" },
   ];
+
+  const navLinks = authLoading
+    ? baseLinks
+    : isAuthenticated
+      ? [
+          ...baseLinks,
+          {
+            id: "dashboard",
+            label: "Dashboard",
+            labelAr: "لوحة التحكم",
+            href: DASHBOARD_PATHS[role] || DASHBOARD_PATHS.user,
+            icon: "👤",
+          },
+        ]
+      : [
+          ...baseLinks,
+          { id: "how-to-book", label: "How to Book", labelAr: "كيفية الحجز", href: "/how-to-book", icon: "📖" },
+          { id: "start-hosting", label: "Start Hosting", labelAr: "ابدأ الاستضافة", href: "/start-hosting", icon: "🏠" },
+        ];
 
   const toggle = (sectionId: string, i: number) => {
     const key = `${sectionId}-${i}`;
@@ -484,67 +500,23 @@ export default function SafetyInfoPage() {
     !!openItems[`${sectionId}-${i}`];
 
   return (
-    <div dir={c.dir} className="bg-white min-h-screen text-gray-900">
+    <div
+      dir={c.dir}
+      className="bg-white min-h-screen text-gray-900 pb-16 md:pb-0"
+    >
       {/* NAV */}
       <Navbar
         NAV_LINKS={navLinks}
-        user={null}
+        user={isAuthenticated ? user : null}
         lang={lang}
         toggleLanguage={toggleLanguage}
       />
 
-      {/* ── HERO ── */}
-      <section className="bg-gradient-to-br from-[#1a1a2e] via-[#2d2d5e] to-[#1a1a2e] py-16 px-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_50%,rgba(232,197,71,0.12)_0%,transparent_60%)] pointer-events-none" />
-
-        <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg,#e8c547 0px,#e8c547 1px,transparent 1px,transparent 40px)",
-          }}
-        />
-
-        <div className="max-w-screen-xl mx-auto relative">
-          <div className="inline-flex items-center gap-2 bg-yellow-400/15 border border-yellow-400/30 text-yellow-400 px-3.5 py-1.5 rounded-full text-[11px] tracking-widest uppercase mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0" />
-            {c.badge}
-          </div>
-
-          <h1
-            className={`font-light text-[clamp(32px,5vw,56px)] text-white leading-[1.1] mb-3 ${
-              isAr
-                ? "font-['Cairo','Tajawal',sans-serif]"
-                : "font-['Fraunces',serif] italic"
-            }`}
-          >
-            {c.title}
-            <span className="font-bold text-[#e8c547]"> {c.title1}</span>
-          </h1>
-
-          <p className="text-white/50 text-[15px] mb-7">{c.subtitle}</p>
-
-          {/* Stat pills */}
-          <div className="flex flex-wrap gap-3">
-            {c.stats.map((s) => (
-              <div
-                key={s.label}
-                className="bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5 flex items-center gap-2.5"
-              >
-                <span className="text-yellow-400 font-bold text-[15px]">
-                  {s.value}
-                </span>
-
-                <span className="text-white/40 text-[11px]">{s.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ── SECTION NAV PILLS ── */}
-      <div className="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-gray-100 px-4 sm:px-6">
-        <div className="max-w-screen-xl mx-auto flex gap-1 overflow-x-auto py-3 scrollbar-hide">
+      {/* Sticks just under the navbar (which is also sticky) */}
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] md:top-16 z-20 bg-white/90 backdrop-blur border-b border-gray-100 px-4 sm:px-6">
+        <div className="max-w-screen-xl mx-auto flex gap-2 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {c.sections.map((sec) => {
             const colors = sectionColorMap[sec.color];
 
@@ -552,7 +524,7 @@ export default function SafetyInfoPage() {
               <a
                 key={sec.id}
                 href={`#${sec.id}`}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-[12px] font-semibold whitespace-nowrap no-underline transition-colors ${colors.bg} ${colors.text} border ${colors.border}`}
+                className={`inline-flex shrink-0 items-center gap-1.5 px-3.5 py-2 rounded-full text-[12px] font-semibold whitespace-nowrap no-underline transition active:scale-95 ${colors.bg} ${colors.text} border ${colors.border}`}
               >
                 <span>{sec.icon}</span>
                 {sec.title}
@@ -563,26 +535,21 @@ export default function SafetyInfoPage() {
       </div>
 
       {/* ── MAIN CONTENT ── */}
-      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-14 flex flex-col gap-16">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-10 sm:py-14 flex flex-col gap-12 sm:gap-16">
         {c.sections.map((sec) => {
           const colors = sectionColorMap[sec.color];
 
           return (
-            <section key={sec.id} id={sec.id}>
+            <section key={sec.id} id={sec.id} className="scroll-mt-32">
               {/* Section header */}
-              <div className="flex items-start gap-4 mb-6">
-                <span
-                  className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0"
-                  style={{
-                    background: `${sec.color}18`,
-                  }}
-                >
+              <div className="flex items-start gap-3 sm:gap-4 mb-5 sm:mb-6">
+                <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 bg-yellow-100">
                   {sec.icon}
                 </span>
 
-                <div>
+                <div className="min-w-0">
                   <h2
-                    className={`font-semibold text-[22px] text-gray-900 leading-tight mb-1 ${
+                    className={`font-semibold text-[20px] sm:text-[22px] text-gray-900 leading-tight mb-1 ${
                       isAr ? "font-['Cairo','Tajawal',sans-serif]" : ""
                     }`}
                   >
@@ -603,19 +570,20 @@ export default function SafetyInfoPage() {
                   return (
                     <div
                       key={i}
-                      className={`border rounded-2xl overflow-hidden transition-all ${
-                        itemOpen ? `border-[${sec.color}]` : "border-gray-200"
+                      className={`border rounded-2xl overflow-hidden transition-all self-start ${
+                        itemOpen
+                          ? "border-yellow-300"
+                          : "border-gray-200"
                       }`}
-                      style={{
-                        borderColor: itemOpen ? sec.color : undefined,
-                      }}
                     >
                       <button
                         type="button"
                         onClick={() => toggle(sec.id, i)}
-                        className="w-full flex items-center justify-between gap-3 px-5 py-4 text-start bg-white cursor-pointer border-none"
+                        className={`w-full flex items-center justify-between gap-3 px-4 sm:px-5 py-4 text-start cursor-pointer border-none ${
+                          itemOpen ? "bg-yellow-50" : "bg-white"
+                        }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
                           <span
                             className={`w-2 h-2 rounded-full shrink-0 ${colors.dot}`}
                           />
@@ -630,10 +598,9 @@ export default function SafetyInfoPage() {
                         </div>
 
                         <span
-                          className="w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors"
-                          style={{
-                            background: itemOpen ? sec.color : "#f3f4f6",
-                          }}
+                          className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                            itemOpen ? "bg-[#1a1a2e]" : "bg-gray-100"
+                          }`}
                         >
                           <svg
                             width="10"
@@ -646,7 +613,7 @@ export default function SafetyInfoPage() {
                           >
                             <path
                               d="M2 3.5l3 3 3-3"
-                              stroke={itemOpen ? "#fff" : "#6b7280"}
+                              stroke={itemOpen ? "#e8c547" : "#6b7280"}
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
@@ -656,13 +623,7 @@ export default function SafetyInfoPage() {
                       </button>
 
                       {itemOpen && (
-                        <div
-                          className="px-5 pb-4 border-t"
-                          style={{
-                            background: `${sec.color}08`,
-                            borderColor: `${sec.color}22`,
-                          }}
-                        >
+                        <div className="px-4 sm:px-5 pb-4 border-t border-yellow-100 bg-white">
                           <p className="text-[13px] text-gray-600 leading-[1.8] pt-3">
                             {item.body}
                           </p>
@@ -678,14 +639,14 @@ export default function SafetyInfoPage() {
 
         {/* ── EMERGENCY CONTACTS ── */}
         <section>
-          <div className="flex items-start gap-4 mb-6">
-            <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 bg-red-50">
+          <div className="flex items-start gap-3 sm:gap-4 mb-5 sm:mb-6">
+            <span className="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 bg-yellow-100">
               📞
             </span>
 
-            <div>
+            <div className="min-w-0">
               <h2
-                className={`font-semibold text-[22px] text-gray-900 leading-tight mb-1 ${
+                className={`font-semibold text-[20px] sm:text-[22px] text-gray-900 leading-tight mb-1 ${
                   isAr ? "font-['Cairo','Tajawal',sans-serif]" : ""
                 }`}
               >
@@ -700,7 +661,7 @@ export default function SafetyInfoPage() {
             {c.emergencies.map((e) => (
               <div
                 key={e.label}
-                className="border border-gray-200 rounded-2xl p-4 flex flex-col gap-1.5 hover:border-red-300 hover:shadow-sm transition-all"
+                className="border border-gray-200 bg-white rounded-2xl p-4 flex flex-col gap-1.5 hover:border-yellow-300 hover:shadow-sm transition-all min-w-0"
               >
                 <span className="text-[11px] text-gray-400 font-semibold uppercase tracking-wide">
                   {e.label}
@@ -728,16 +689,14 @@ export default function SafetyInfoPage() {
       </div>
 
       {/* ── BOTTOM CTA BAND ── */}
-      <div className="bg-[#1a1a2e] mx-4 sm:mx-6 mb-10 rounded-3xl px-8 py-12 max-w-screen-xl lg:mx-auto relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(232,197,71,0.18)_0%,transparent_65%)] pointer-events-none" />
-
+      <div className=" border border-gray-100 mx-4 sm:mx-6 mb-10 rounded-3xl px-5 py-10 sm:px-8 sm:py-12 max-w-screen-xl lg:mx-auto relative overflow-hidden">
         <div className="relative z-10 text-center">
-          <div className="text-[10px] tracking-[0.12em] uppercase text-yellow-400/60 mb-3">
+          <div className="text-[10px] tracking-[0.12em] uppercase text-yellow-700 mb-3">
             {c.ctaEyebrow}
           </div>
 
           <h3
-            className={`font-light text-[clamp(22px,4vw,36px)] text-white mb-3 leading-[1.2] ${
+            className={`font-light text-[clamp(22px,4vw,36px)] text-gray-900 mb-3 leading-[1.2] ${
               isAr
                 ? "font-['Cairo','Tajawal',sans-serif]"
                 : "font-['Fraunces',serif] italic"
@@ -746,13 +705,13 @@ export default function SafetyInfoPage() {
             {c.ctaTitle}
           </h3>
 
-          <p className="text-white/45 text-[14px] max-w-[440px] mx-auto mb-7 leading-[1.75]">
+          <p className="text-gray-500 text-[14px] max-w-[440px] mx-auto mb-7 leading-[1.75]">
             {c.ctaBody}
           </p>
 
           <a
             href="mailto:safety@mar-haba.ly"
-            className="inline-flex items-center gap-2 bg-yellow-400 text-[#1a1a2e] px-7 py-3.5 rounded-xl text-sm font-bold no-underline hover:bg-yellow-300 transition-colors"
+            className="inline-flex items-center gap-2 bg-[#1a1a2e] text-yellow-400 px-7 py-3.5 rounded-xl text-sm font-bold no-underline hover:bg-black transition-colors"
           >
             🚨 {c.ctaButton}
           </a>

@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
 
 import Navbar from "../../components/Navbar";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useAuth } from "../../context/AuthContext";
 import Footer from "../../components/Footer";
 
 type Language = "en" | "ar";
@@ -53,6 +53,14 @@ type PricingContent = {
   backHome: string;
   sections: PricingSection[];
   footer: FooterContent;
+};
+
+// Where the "Dashboard" tab goes for each role. Make sure these match your router.
+const DASHBOARD_PATHS: Record<string, string> = {
+  host: "/host-dashboard",
+  admin: "/admin-dashboard",
+  super_admin: "/admin-dashboard",
+  user: "/user-dashboard",
 };
 
 const content: Record<Language, PricingContent> = {
@@ -544,82 +552,55 @@ export default function PricingTipsPage() {
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
   const { lang, toggleLanguage } = useLanguage();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const currentLang: Language = lang === "ar" ? "ar" : "en";
   const c = content[currentLang];
   const isAr = currentLang === "ar";
 
-  const navLinks = [
-    {
-      id: "home",
-      label: isAr ? "→ الرئيسية" : "← Home",
-      href: "/",
-    },
+  // Same links (with icons) as the Home page, so phones get the bottom tab bar.
+  const role = String(user?.role || "").toLowerCase();
+
+  const baseLinks = [
+    { id: "home", label: "Home", labelAr: "الرئيسية", href: "/", icon: "🏡" },
+    { id: "listings", label: "Browse", labelAr: "تصفح", href: "/listings", icon: "🔍" },
   ];
+
+  const navLinks = authLoading
+    ? baseLinks
+    : isAuthenticated
+      ? [
+          ...baseLinks,
+          {
+            id: "dashboard",
+            label: "Dashboard",
+            labelAr: "لوحة التحكم",
+            href: DASHBOARD_PATHS[role] || DASHBOARD_PATHS.user,
+            icon: "👤",
+          },
+        ]
+      : [
+          ...baseLinks,
+          { id: "how-to-book", label: "How to Book", labelAr: "كيفية الحجز", href: "/how-to-book", icon: "📖" },
+          { id: "start-hosting", label: "Start Hosting", labelAr: "ابدأ الاستضافة", href: "/start-hosting", icon: "🏠" },
+        ];
 
   return (
     <div
       dir={c.dir}
-      className="bg-white min-h-screen text-gray-900"
+      className="bg-white min-h-screen text-gray-900 pb-16 md:pb-0"
     >
       {/* NAV */}
       <Navbar
         NAV_LINKS={navLinks}
-        user={null}
+        user={isAuthenticated ? user : null}
         lang={currentLang}
         toggleLanguage={toggleLanguage}
       />
 
-      {/* HERO */}
-      <section className="bg-gradient-to-br from-[#1a1a2e] via-[#2d2d5e] to-[#1a1a2e] py-16 px-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_50%,rgba(232,197,71,0.12)_0%,transparent_60%)] pointer-events-none" />
-
-        <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg,#e8c547 0px,#e8c547 1px,transparent 1px,transparent 40px)",
-          }}
-        />
-
-        <div className="max-w-screen-xl mx-auto relative">
-          <div className="inline-flex items-center gap-2 bg-yellow-400/15 border border-yellow-400/30 text-yellow-400 px-3.5 py-1.5 rounded-full text-[11px] tracking-widest uppercase mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0" />
-            {c.badge}
-          </div>
-
-          <h1
-            className={`font-light text-[clamp(32px,5vw,56px)] text-white leading-[1.1] mb-3 ${
-              isAr
-                ? "font-['Cairo','Tajawal',sans-serif]"
-                : "font-['Fraunces',serif] italic"
-            }`}
-          >
-            {c.title}
-            <span className="font-bold text-[#e8c547]">
-              {" "}
-              {c.title1}
-            </span>
-          </h1>
-
-          <p className="text-white/50 text-[15px] mb-5">
-            {c.subtitle}
-          </p>
-
-          <div className="flex flex-wrap gap-4">
-            <span className="text-[12px] text-white/40 bg-white/5 border border-white/10 rounded-full px-3 py-1">
-              {c.effective}
-            </span>
-
-            <span className="text-[12px] text-white/40 bg-white/5 border border-white/10 rounded-full px-3 py-1">
-              {c.lastUpdated}
-            </span>
-          </div>
-        </div>
-      </section>
 
       {/* BODY */}
-      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-12 flex gap-10">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex gap-10">
         {/* TOC — desktop sidebar */}
         <aside className="hidden lg:block w-64 shrink-0">
           <div className="sticky top-28">
@@ -660,8 +641,8 @@ export default function PricingTipsPage() {
             </div>
 
             {/* Sidebar subscription card */}
-            <div className="mt-4 p-4 bg-[#1a1a2e] rounded-2xl">
-              <p className="text-[11px] text-yellow-400/80 leading-[1.6]">
+            <div className="mt-4 p-4 bg-gray-50 border border-gray-100 rounded-2xl">
+              <p className="text-[11px] text-gray-600 leading-[1.6]">
                 {isAr
                   ? "تحتفظ بـ 100% مما تكسبه. لا عمولات على الحجوزات."
                   : "You keep 100% of what you earn. No per-booking commissions."}
@@ -672,7 +653,27 @@ export default function PricingTipsPage() {
 
         {/* MAIN CONTENT */}
         <main className="flex-1 min-w-0 max-w-3xl">
-          <div className="flex flex-col gap-10">
+          {/* Phone / tablet: scrollable table of contents (the sidebar is desktop only) */}
+          <div className="lg:hidden -mx-4 mb-6 px-4 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="flex gap-2 pb-1">
+              {c.sections.map((s, i) => (
+                <a
+                  key={s.id}
+                  href={`#${s.id}`}
+                  onClick={() => setActiveSection(s.id)}
+                  className={`shrink-0 whitespace-nowrap rounded-full border px-3.5 py-2 text-[12px] font-medium no-underline transition active:scale-95 ${
+                    activeSection === s.id
+                      ? "border-[#1a1a2e] bg-[#1a1a2e] text-yellow-400"
+                      : "border-gray-200 bg-white text-gray-600"
+                  }`}
+                >
+                  {s.icon} {i + 1}. {s.title}
+                </a>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-8 sm:gap-10">
             {c.sections.map((s, i) => (
               <section
                 key={s.id}
@@ -682,12 +683,12 @@ export default function PricingTipsPage() {
               >
                 {/* Section header */}
                 <div className="flex items-center gap-3 mb-4">
-                  <span className="w-9 h-9 rounded-xl bg-[#1a1a2e] flex items-center justify-center text-lg shrink-0">
+                  <span className="w-9 h-9 rounded-xl bg-yellow-100 flex items-center justify-center text-lg shrink-0">
                     {s.icon}
                   </span>
 
                   <h2
-                    className={`font-semibold text-[18px] text-gray-900 ${
+                    className={`font-semibold text-[17px] sm:text-[18px] text-gray-900 ${
                       isAr
                         ? "font-['Cairo','Tajawal',sans-serif]"
                         : ""
@@ -699,8 +700,8 @@ export default function PricingTipsPage() {
 
                 {/* Highlight box */}
                 {s.highlight ? (
-                  <div className="bg-[#1a1a2e] rounded-2xl p-6 border-l-4 border-yellow-400 mb-4">
-                    <p className="text-white/80 text-[14px] leading-[1.8]">
+                  <div className="bg-yellow-50 rounded-2xl p-5 sm:p-6 border border-yellow-200 border-s-4 border-s-yellow-400 mb-4">
+                    <p className="text-gray-700 text-[14px] leading-[1.8]">
                       {s.content}
                     </p>
                   </div>
@@ -716,7 +717,7 @@ export default function PricingTipsPage() {
                     {s.subsections.map((sub) => (
                       <div
                         key={sub.title}
-                        className="bg-gray-50 rounded-2xl p-5"
+                        className="bg-gray-50 border border-gray-100 rounded-2xl p-4 sm:p-5"
                       >
                         <div className="text-[11px] tracking-[0.1em] uppercase text-gray-400 mb-3 font-semibold">
                           {sub.title}
@@ -794,17 +795,17 @@ export default function PricingTipsPage() {
 
                 {/* Contact card */}
                 {s.contactCard && (
-                  <div className="mt-4 border border-gray-200 rounded-2xl p-5 flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-[#1a1a2e] flex items-center justify-center text-yellow-400 text-xl shrink-0">
+                  <div className="mt-4 border border-gray-200 rounded-2xl p-4 sm:p-5 flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center text-xl shrink-0">
                       🏢
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <div className="font-semibold text-gray-900 mb-1">
                         {s.contactCard.name}
                       </div>
 
-                      <div className="text-[13px] text-gray-500">
+                      <div className="text-[13px] text-gray-500 break-words">
                         Email:{" "}
                         <a
                           href={`mailto:${s.contactCard.email}`}
@@ -824,14 +825,14 @@ export default function PricingTipsPage() {
 
                 {/* Divider */}
                 {i < c.sections.length - 1 && (
-                  <div className="mt-10 border-b border-gray-100" />
+                  <div className="mt-8 sm:mt-10 border-b border-gray-100" />
                 )}
               </section>
             ))}
           </div>
 
           {/* Bottom notice */}
-          <div className="mt-12 bg-gray-50 rounded-2xl p-5 text-center">
+          <div className="mt-10 sm:mt-12 bg-gray-50 rounded-2xl p-5 text-center">
             <p className="text-[12px] text-gray-400">
               {isAr
                 ? "آخر تحديث: 1 يونيو 2025. هذا الدليل للأغراض الإرشادية فقط."
@@ -843,29 +844,29 @@ export default function PricingTipsPage() {
 
       {/* FOOTER */}
       <Footer
-          content={{
-            footerDesc: c.footer.desc,
+        content={{
+          footerDesc: c.footer.desc,
 
-            travelersHeading: isAr ? "المسافرون" : "Travelers",
-            howToBook: isAr ? "كيفية الحجز" : "How to Book",
-            paymentMethods: isAr ? "طرق الدفع" : "Payment Methods",
-            travelTips: isAr ? "نصائح السفر" : "Travel Tips",
+          travelersHeading: isAr ? "المسافرون" : "Travelers",
+          howToBook: isAr ? "كيفية الحجز" : "How to Book",
+          paymentMethods: isAr ? "طرق الدفع" : "Payment Methods",
+          travelTips: isAr ? "نصائح السفر" : "Travel Tips",
 
-            hostsHeading: isAr ? "المضيفون" : "Hosts",
-            startHosting: isAr ? "ابدأ الاستضافة" : "Start Hosting",
-            hostResources: isAr ? "موارد المضيفين" : "Host Resources",
-            pricingTips: isAr ? "نصائح التسعير" : "Pricing Tips",
+          hostsHeading: isAr ? "المضيفون" : "Hosts",
+          startHosting: isAr ? "ابدأ الاستضافة" : "Start Hosting",
+          hostResources: isAr ? "موارد المضيفين" : "Host Resources",
+          pricingTips: isAr ? "نصائح التسعير" : "Pricing Tips",
 
-            supportHeading: isAr ? "الدعم" : "Support",
-            helpCenter: isAr ? "مركز المساعدة" : "Help Center",
-            safetyInfo: isAr ? "معلومات السلامة" : "Safety Information",
-            contactUs: isAr ? "اتصل بنا" : "Contact Us",
+          supportHeading: isAr ? "الدعم" : "Support",
+          helpCenter: isAr ? "مركز المساعدة" : "Help Center",
+          safetyInfo: isAr ? "معلومات السلامة" : "Safety Information",
+          contactUs: isAr ? "اتصل بنا" : "Contact Us",
 
-            rights: c.footer.rights,
-            privacy: c.footer.privacy,
-            terms: c.footer.terms,
-          }}
-        />
+          rights: c.footer.rights,
+          privacy: c.footer.privacy,
+          terms: c.footer.terms,
+        }}
+      />
     </div>
   );
 }

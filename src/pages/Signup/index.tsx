@@ -10,31 +10,37 @@ import { apiService } from "../../services/api";
 
 interface GoogleCredentialResponse {
   credential: string;
+  select_by?: string;
 }
 
 interface GoogleButtonOptions {
-  theme?: string;
-  size?: string;
-  text?: string;
-  shape?: string;
+  theme?: "outline" | "filled_blue" | "filled_black";
+  size?: "large" | "medium" | "small";
+  text?: "signin_with" | "signup_with" | "continue_with" | "signin";
+  shape?: "rectangular" | "pill" | "circle" | "square";
   width?: number;
-  logo_alignment?: string;
+  logo_alignment?: "left" | "center";
+  locale?: string;
+}
+
+interface GoogleIdentity {
+  initialize: (config: {
+    client_id: string;
+    callback: (response: GoogleCredentialResponse) => void;
+    auto_select?: boolean;
+    cancel_on_tap_outside?: boolean;
+  }) => void;
+
+  renderButton: (parent: HTMLElement, options: GoogleButtonOptions) => void;
+
+  prompt?: () => void;
 }
 
 declare global {
   interface Window {
     google?: {
       accounts: {
-        id: {
-          initialize: (config: {
-            client_id: string;
-            callback: (response: GoogleCredentialResponse) => void;
-          }) => void;
-          renderButton: (
-            parent: HTMLElement,
-            options: GoogleButtonOptions,
-          ) => void;
-        };
+        id: GoogleIdentity;
       };
     };
   }
@@ -134,7 +140,7 @@ export default function Signup() {
 
     loading: isAr ? "جارٍ تسجيل الدخول..." : "Signing you in...",
 
-    langToggle: isAr ? "🇬🇧" : "🇱🇾",
+    langToggle: isAr ? "English" : "عربي",
 
     googleError: isAr
       ? "تعذر تحميل تسجيل الدخول باستخدام Google. حاول مرة أخرى."
@@ -228,19 +234,23 @@ export default function Signup() {
             }
 
             // Preserve verification information.
-            const completeUser = {
+            const completeUser: User = {
               ...user,
-              verificationStatus:
-                result.data.verificationStatus ?? user.verificationStatus,
-              requiresIdUpload:
-                result.data.requiresIdUpload ?? user.requiresIdUpload,
-              isHostApproved: result.data.isHostApproved ?? user.isHostApproved,
+
+              ...(validHost
+                ? {
+                    verificationStatus:
+                      result.data.verificationStatus ?? user.verificationStatus,
+                    requiresIdUpload:
+                      result.data.requiresIdUpload ?? user.requiresIdUpload,
+                    isHostApproved:
+                      result.data.isHostApproved ?? user.isHostApproved,
+                  }
+                : {}),
             };
 
-            // Save authentication only after validation.
-            login(completeUser as User, tokens);
-
-            redirectUser(completeUser as User);
+            login(completeUser, tokens);
+            redirectUser(completeUser);
           } catch (err) {
             console.error("Google signup error:", err);
 
@@ -359,75 +369,9 @@ export default function Signup() {
 
       <div
         dir={isAr ? "rtl" : "ltr"}
-        className={`min-h-screen flex bg-[#f7f6f2] ${fontClass}`}
+        className={`min-h-screen flex bg-[#ffffff] ${fontClass}`}
       >
-        {/* LEFT PANEL */}
-
-        <aside className="hidden lg:flex flex-col justify-between w-[380px] shrink-0 bg-[#1a1a2e] px-12 py-10 border-r border-[#e8c547]/10 relative overflow-hidden">
-          <div
-            className="absolute inset-0 pointer-events-none opacity-[0.035]"
-            style={{
-              backgroundImage:
-                "repeating-linear-gradient(45deg,#e8c547 0px,#e8c547 1px,transparent 1px,transparent 36px)",
-            }}
-          />
-
-          <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_at_20%_50%,rgba(232,197,71,0.12)_0%,transparent_60%)]" />
-
-          <div className="relative space-y-8">
-            <Link
-              to="/"
-              className="font-arabic font-medium text-[26px] text-white/90 tracking-wide no-underline"
-            >
-              مر<span className="font-bold text-[#e8c547]">حبا</span>
-            </Link>
-
-            <div className="grid grid-cols-6 gap-2.5 w-fit opacity-[0.08]">
-              {Array.from({ length: 24 }).map((_, i) => (
-                <span
-                  key={i}
-                  className="block w-1.5 h-1.5 rounded-full bg-[#e8c547]"
-                />
-              ))}
-            </div>
-
-            <div>
-              <h2
-                className={`text-[36px] text-white font-light leading-[1.15] mb-5 ${
-                  isAr ? "font-arabic" : "font-serif-italic"
-                }`}
-              >
-                {copy.heroTitle}
-              </h2>
-
-              <p className="text-[13px] text-white/40 leading-relaxed">
-                {copy.heroSub}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-5 relative">
-            {copy.stats.map(({ stat, label, color }) => (
-              <div
-                key={label}
-                style={{ borderTop: `3px solid ${color}` }}
-                className="pt-3"
-              >
-                <div
-                  className={`text-[28px] text-white font-light leading-none ${
-                    isAr ? "font-arabic" : "font-serif-italic"
-                  }`}
-                >
-                  {stat}
-                </div>
-
-                <div className="text-[10px] tracking-widest uppercase text-white/30 mt-1.5">
-                  {label}
-                </div>
-              </div>
-            ))}
-          </div>
-        </aside>
+        
 
         {/* RIGHT PANEL */}
 

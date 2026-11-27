@@ -8,6 +8,14 @@ import { apiService } from "../../services/api";
 import { compressImage } from "../../lib/compressImage";
 
 /* ==========================================================================
+   COLOR SYSTEM  (60 / 30 / 10)
+   60%  White  -> page, cards, fields, panels
+   30%  Black  #1a1a2e -> headers, buttons, avatar, mobile bars
+   10%  Gold   #e8c547 -> accents, icons, highlights, active states
+   Only white, black and gold are used. Status is shown by shape and weight, not by extra colors.
+========================================================================== */
+
+/* ==========================================================================
    MOAMALAT TYPES
 ========================================================================== */
 
@@ -239,20 +247,17 @@ const Skeleton: React.FC<{ className?: string }> = ({ className = "" }) => (
   <div className={`animate-pulse rounded-lg bg-gray-200/80 ${className}`} />
 );
 
-const Spinner: React.FC<{ light?: boolean }> = ({ light }) => (
-  <span
-    className={`inline-block h-4 w-4 animate-spin rounded-full border-2 border-t-transparent ${
-      light ? "border-white" : "border-current"
-    }`}
-  />
+const Spinner: React.FC<{ light?: boolean }> = () => (
+  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
 );
 
+// Status pills use only the palette: approved = black, rejected = outlined, pending = gold.
 const PILL_TONES = {
-  green: "bg-emerald-50 text-emerald-700",
-  red: "bg-red-50 text-red-700",
-  yellow: "bg-amber-50 text-amber-700",
+  green: "bg-[#1a1a2e] text-[#e8c547]",
+  red: "bg-white text-[#1a1a2e] ring-1 ring-[#1a1a2e]",
+  yellow: "bg-[#e8c547]/25 text-[#1a1a2e]",
   gray: "bg-gray-100 text-gray-600",
-  blue: "bg-blue-50 text-blue-700",
+  blue: "bg-[#e8c547] text-[#1a1a2e]",
 };
 
 type Tone = keyof typeof PILL_TONES;
@@ -268,40 +273,33 @@ const Pill: React.FC<{ tone: Tone; children: React.ReactNode }> = ({
   </span>
 );
 
-const Notice: React.FC<{
-  tone: "green" | "red" | "yellow";
-  icon: string;
-  children: React.ReactNode;
-}> = ({ tone, icon, children }) => {
-  const cls = {
-    green: "bg-emerald-50 text-emerald-800",
-    red: "bg-red-50 text-red-800",
-    yellow: "bg-amber-50 text-amber-900",
-  }[tone];
-
-  return (
-    <div className={`flex items-start gap-3 rounded-xl p-3.5 text-sm ${cls}`}>
-      <span className="text-lg leading-none">{icon}</span>
-      <div className="min-w-0 flex-1 leading-relaxed">{children}</div>
-    </div>
-  );
-};
-
+// Section card: white body, black header band, gold icon chip.
 const Card: React.FC<{
   title: string;
   subtitle?: string;
   right?: React.ReactNode;
+  icon?: string;
   children: React.ReactNode;
-}> = ({ title, subtitle, right, children }) => (
-  <section className="overflow-hidden rounded-2xl bg-white shadow-sm">
-    <div className="flex items-start justify-between gap-3 border-b border-gray-100 px-4 py-4">
-      <div>
-        <h2 className="text-base font-bold">{title}</h2>
-        {subtitle && <p className="mt-0.5 text-sm text-gray-500">{subtitle}</p>}
+}> = ({ title, subtitle, right, icon, children }) => (
+  <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
+    <div className="flex items-start justify-between gap-3 bg-[#1a1a2e] px-4 py-4 sm:px-5">
+      <div className="flex min-w-0 items-start gap-3">
+        {icon && (
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#e8c547] text-lg">
+            {icon}
+          </span>
+        )}
+        <div className="min-w-0">
+          <h2 className="text-base font-bold text-white">{title}</h2>
+          {subtitle && (
+            <p className="mt-0.5 text-sm text-gray-300">{subtitle}</p>
+          )}
+        </div>
       </div>
       {right}
     </div>
-    <div className="p-4">{children}</div>
+    <div className="h-0.5 bg-[#e8c547]" />
+    <div className="p-4 sm:p-5">{children}</div>
   </section>
 );
 
@@ -310,10 +308,10 @@ const Field: React.FC<{
   children: React.ReactNode;
   capitalize?: boolean;
 }> = ({ label, children, capitalize }) => (
-  <div>
+  <div className="min-w-0">
     <p className="mb-1 text-xs font-medium text-gray-500">{label}</p>
     <div
-      className={`break-words rounded-xl bg-gray-50 px-3.5 py-2.5 text-sm text-gray-800 ${
+      className={`break-words rounded-xl border border-gray-200 bg-white px-3.5 py-2.5 text-sm text-[#1a1a2e] ${
         capitalize ? "capitalize" : ""
       }`}
     >
@@ -329,7 +327,24 @@ const Detail: React.FC<{
 }> = ({ label, children, wide }) => (
   <div className={wide ? "col-span-2" : ""}>
     <p className="text-xs text-gray-500">{label}</p>
-    <p className="break-words text-sm font-medium text-gray-900">{children}</p>
+    <p className="break-words text-sm font-medium text-[#1a1a2e]">{children}</p>
+  </div>
+);
+
+// Titled block used to organise the payment section
+const SubPanel: React.FC<{
+  badge: string;
+  title: string;
+  children: React.ReactNode;
+}> = ({ badge, title, children }) => (
+  <div className="rounded-2xl border border-gray-200 bg-white">
+    <div className="flex items-center gap-2.5 border-b border-gray-200 px-4 py-3">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] text-[11px] font-bold text-[#e8c547]">
+        {badge}
+      </span>
+      <p className="text-sm font-semibold text-[#1a1a2e]">{title}</p>
+    </div>
+    <div className="p-4">{children}</div>
   </div>
 );
 
@@ -487,6 +502,21 @@ const HostSettings: React.FC = () => {
           response.message || "Failed to load verification status",
         );
       }
+
+      console.table(
+        (response.data.id?.documents || []).map((doc: IDDocument) => ({
+          id: doc.id,
+          user_id: doc.user_id,
+          document_type: doc.document_type,
+          side: doc.side,
+          file_url: doc.file_url,
+          file_name: doc.file_name,
+          file_type: doc.file_type,
+          status: doc.status,
+        })),
+      );
+
+      console.groupEnd();
 
       setVerificationStatus(response.data);
       updateVerificationStatus?.(response.data);
@@ -958,7 +988,7 @@ const HostSettings: React.FC = () => {
               src={doc.file_url}
               alt={doc.file_name || "Document"}
               className={`max-h-72 w-auto max-w-full rounded-lg border object-contain ${
-                isRejected ? "border-red-300 opacity-80" : "border-gray-200"
+                isRejected ? "border-[#1a1a2e] opacity-80" : "border-gray-200"
               }`}
               onError={(e) => {
                 e.currentTarget.style.display = "none";
@@ -968,7 +998,7 @@ const HostSettings: React.FC = () => {
         ) : (
           <div className="flex flex-col items-center py-6 text-center">
             <div className="mb-2 text-4xl">📄</div>
-            <p className="font-semibold text-gray-800">
+            <p className="font-semibold text-[#1a1a2e]">
               {doc.file_name || "Document"}
             </p>
             <p className="text-sm text-gray-500">{doc.file_type || "File"}</p>
@@ -990,7 +1020,7 @@ const HostSettings: React.FC = () => {
 
   return (
     <div
-      className={`min-h-screen bg-gray-50 text-gray-900 ${isArabic ? "font-arabic" : "font-sans"}`}
+      className={`min-h-screen bg-white text-[#1a1a2e] ${isArabic ? "font-arabic" : "font-sans"}`}
       dir={isArabic ? "rtl" : "ltr"}
     >
       {/* Desktop navbar */}
@@ -1005,37 +1035,26 @@ const HostSettings: React.FC = () => {
       </div>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 flex items-center justify-between bg-[#1a1a2e] px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] md:hidden">
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b-2 border-[#e8c547] bg-[#1a1a2e] px-4 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] md:hidden">
         <h1 className="text-lg font-semibold text-white">
           {t("Host Settings", "إعدادات المضيف")}
         </h1>
         <button
           onClick={toggleLanguage}
-          className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-medium text-white active:bg-white/10"
+          className="rounded-full border border-[#e8c547] px-3 py-1.5 text-xs font-semibold text-[#e8c547] active:bg-[#e8c547] active:text-[#1a1a2e]"
         >
           {isArabic ? "EN" : "عربي"}
         </button>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-4 px-4 pb-28 pt-5 md:px-6 md:pb-12 md:pt-8">
+      <main className="mx-auto max-w-3xl space-y-4 px-4 pb-28 pt-5 md:space-y-5 md:px-6 md:pb-12 md:pt-8">
         {/* Desktop header */}
         <div className="hidden md:block">
-          <div className="mb-2 flex items-center gap-3 text-sm">
-            <Link
-              to="/host-dashboard"
-              className="font-medium text-gray-500 hover:text-[#1a1a2e]"
-            >
-              {t("Dashboard", "لوحة التحكم")}
-            </Link>
-            <span className="text-gray-300">/</span>
-            <span className="font-medium text-gray-900">
-              {t("Settings", "الإعدادات")}
-            </span>
-          </div>
           <h1 className="text-3xl font-bold tracking-tight text-[#1a1a2e]">
             {t("Host Settings", "إعدادات المضيف")}
           </h1>
-          <p className="mt-2 text-gray-500">
+          <div className="mt-2 h-1 w-14 rounded-full bg-[#e8c547]" />
+          <p className="mt-3 text-gray-500">
             {t(
               "Manage your account information and verification documents.",
               "إدارة معلومات حسابك ووثائق التحقق.",
@@ -1052,8 +1071,8 @@ const HostSettings: React.FC = () => {
         </p>
 
         {successMessage && (
-          <div className="flex items-center gap-3 rounded-2xl bg-emerald-50 px-4 py-3.5 text-sm font-medium text-emerald-700">
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100">
+          <div className="flex items-center gap-3 rounded-2xl border border-[#1a1a2e] bg-white px-4 py-3.5 text-sm font-medium text-[#1a1a2e]">
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] text-[#e8c547]">
               ✓
             </span>
             <span>{successMessage}</span>
@@ -1062,6 +1081,7 @@ const HostSettings: React.FC = () => {
 
         {/* ========================= 1. ACCOUNT INFORMATION ========================= */}
         <Card
+          icon="👤"
           title={t("Account Information", "معلومات الحساب")}
           subtitle={t(
             "Your basic account information.",
@@ -1069,7 +1089,7 @@ const HostSettings: React.FC = () => {
           )}
         >
           <div className="mb-4 flex items-center gap-3">
-            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] text-lg font-bold text-[#e8c547]">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] text-lg font-bold text-[#e8c547] ring-2 ring-[#e8c547] ring-offset-2">
               {initials}
             </div>
             <div className="min-w-0">
@@ -1083,7 +1103,7 @@ const HostSettings: React.FC = () => {
             <Field label={t("Email", "البريد الإلكتروني")}>
               {user.email || "-"}
             </Field>
-            <div>
+            <div className="min-w-0 sm:col-span-2">
               <p className="mb-1 text-xs font-medium text-gray-500">
                 {t("Phone Number", "رقم الهاتف")}
               </p>
@@ -1101,7 +1121,7 @@ const HostSettings: React.FC = () => {
                     placeholder={t("Enter your phone number", "أدخل رقم هاتفك")}
                     dir="ltr"
                     disabled={savingPhone}
-                    className="min-w-0 flex-1 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm outline-none transition focus:border-[#1a1a2e] focus:bg-white disabled:opacity-60"
+                    className="min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#1a1a2e] focus:ring-2 focus:ring-[#e8c547]/60 disabled:opacity-60"
                   />
 
                   <button
@@ -1111,7 +1131,7 @@ const HostSettings: React.FC = () => {
                       savingPhone ||
                       phoneNumber.trim() === (user.phone_number || "")
                     }
-                    className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1a1a2e] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#292943] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex min-h-11 items-center justify-center gap-2 rounded-lg bg-[#1a1a2e] px-5 py-2.5 text-sm font-semibold text-[#e8c547] transition hover:bg-black active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {savingPhone ? (
                       <>
@@ -1125,13 +1145,13 @@ const HostSettings: React.FC = () => {
                 </div>
 
                 {phoneError && (
-                  <p className="mt-2 text-sm font-medium text-red-600">
+                  <p className="mt-2 text-sm font-medium text-[#1a1a2e]">
                     {phoneError}
                   </p>
                 )}
 
                 {phoneSuccess && (
-                  <p className="mt-2 text-sm font-medium text-emerald-600">
+                  <p className="mt-2 text-sm font-medium text-[#1a1a2e]">
                     ✓ {phoneSuccess}
                   </p>
                 )}
@@ -1145,6 +1165,7 @@ const HostSettings: React.FC = () => {
 
         {/* ========================= 2. IDENTITY DOCUMENTS ========================= */}
         <Card
+          icon="🪪"
           title={t("Identity Documents", "وثائق الهوية")}
           subtitle={t(
             "All uploaded identity documents.",
@@ -1152,7 +1173,7 @@ const HostSettings: React.FC = () => {
           )}
           right={
             loadingVerification ? (
-              <Skeleton className="h-6 w-20 rounded-full" />
+              <Skeleton className="h-6 w-20 rounded-full bg-white/20" />
             ) : (
               <Pill tone={idPill.tone}>{idPill.text}</Pill>
             )
@@ -1178,19 +1199,19 @@ const HostSettings: React.FC = () => {
                       key={doc.id}
                       className={`overflow-hidden rounded-xl border p-3 ${
                         isRejected
-                          ? "border-red-200 bg-red-50"
+                          ? "border-[#1a1a2e] bg-white"
                           : isLatest
-                            ? "border-blue-200 bg-blue-50"
-                            : "border-gray-200 bg-gray-50"
+                            ? "border-[#e8c547] bg-white ring-1 ring-[#e8c547]/50"
+                            : "border-gray-200 bg-white"
                       }`}
                     >
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-sm font-semibold text-gray-700">
+                          <span className="text-sm font-semibold text-[#1a1a2e]">
                             #{index + 1}
                           </span>
                           {doc.side && (
-                            <span className="rounded-full bg-gray-200 px-2.5 py-1 text-xs font-medium text-gray-700">
+                            <span className="rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
                               {doc.side}
                             </span>
                           )}
@@ -1226,11 +1247,11 @@ const HostSettings: React.FC = () => {
                       </div>
 
                       {doc.rejection_reason && (
-                        <div className="mt-3 rounded-lg border border-red-200 bg-red-100/50 p-3">
-                          <p className="text-xs font-semibold text-red-800">
+                        <div className="mt-3 rounded-lg border border-[#1a1a2e] bg-white p-3">
+                          <p className="text-xs font-semibold text-[#1a1a2e]">
                             {t("Rejection Reason", "سبب الرفض")}
                           </p>
-                          <p className="text-sm text-red-700">
+                          <p className="text-sm text-[#1a1a2e]">
                             {doc.rejection_reason}
                           </p>
                         </div>
@@ -1241,7 +1262,7 @@ const HostSettings: React.FC = () => {
                           href={doc.file_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-3 inline-flex items-center gap-2 text-sm font-medium text-[#1a1a2e] underline"
+                          className="mt-3 inline-flex items-center gap-2 text-sm font-semibold text-[#1a1a2e] underline decoration-[#e8c547] decoration-2 underline-offset-4"
                         >
                           🔗{" "}
                           {t(
@@ -1257,7 +1278,7 @@ const HostSettings: React.FC = () => {
             )}
 
             {!loadingVerification && idDocs.length === 0 && (
-              <div className="rounded-xl bg-gray-50 p-8 text-center text-sm text-gray-500">
+              <div className="rounded-xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-500">
                 {t(
                   "No identity documents uploaded yet.",
                   "لم يتم رفع أي وثيقة هوية بعد.",
@@ -1283,10 +1304,10 @@ const HostSettings: React.FC = () => {
                   disabled={uploading === "id"}
                   className={`w-full rounded-xl border-2 border-dashed p-5 text-center transition active:scale-[0.99] disabled:cursor-not-allowed ${
                     uploading === "id"
-                      ? "border-gray-200 bg-gray-50"
+                      ? "border-gray-200 bg-white"
                       : idInfo?.rejected
-                        ? "border-red-300 bg-red-50/50"
-                        : "border-gray-300 bg-gray-50"
+                        ? "border-[#1a1a2e] bg-white"
+                        : "border-[#1a1a2e]/30 bg-white hover:border-[#e8c547] hover:bg-[#e8c547]/10"
                   }`}
                 >
                   {uploading === "id" ? (
@@ -1298,7 +1319,7 @@ const HostSettings: React.FC = () => {
                     </>
                   ) : (
                     <>
-                      <p className="font-semibold text-gray-800">
+                      <p className="font-semibold text-[#1a1a2e]">
                         📤{" "}
                         {idInfo?.rejected
                           ? t("Upload a new document", "رفع وثيقة جديدة")
@@ -1315,7 +1336,7 @@ const HostSettings: React.FC = () => {
                 </button>
 
                 {idError && (
-                  <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                  <div className="mt-3 rounded-xl border border-[#1a1a2e] bg-white px-4 py-3 text-sm font-medium text-[#1a1a2e]">
                     {idError}
                   </div>
                 )}
@@ -1326,6 +1347,7 @@ const HostSettings: React.FC = () => {
 
         {/* ========================= 3. SUBSCRIPTION PAYMENT ========================= */}
         <Card
+          icon="💳"
           title={t("Subscription Payment", "دفع الاشتراك")}
           subtitle={t(
             "Pay via Moamalat online or upload a bank transfer receipt.",
@@ -1333,7 +1355,7 @@ const HostSettings: React.FC = () => {
           )}
           right={
             loadingVerification ? (
-              <Skeleton className="h-6 w-20 rounded-full" />
+              <Skeleton className="h-6 w-20 rounded-full bg-white/20" />
             ) : (
               <Pill tone={payPill.tone}>{payPill.text}</Pill>
             )
@@ -1345,19 +1367,75 @@ const HostSettings: React.FC = () => {
               <Skeleton className="h-12 w-full rounded-xl" />
             </div>
           ) : (
-            <div className="space-y-6">
-              {/* ---------- A. Online payment ---------- */}
-              <div>
-                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-blue-700">
-                  {t("A) Online Payment", "أ) الدفع الإلكتروني")}
-                </p>
+            <div className="space-y-4">
+              {/* ---------- Latest payment status ---------- */}
+              {payStatus === "approved" && (
+                <div className="flex items-start gap-3 rounded-2xl border border-[#1a1a2e] bg-white p-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] text-[#e8c547]">
+                    ✓
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-[#1a1a2e]">
+                      {t("Payment approved", "تمت الموافقة على الدفع")}
+                    </h4>
+                    {payInfo?.approved_at && (
+                      <p className="mt-1 text-sm text-[#1a1a2e]">
+                        {t("Approved on", "تمت الموافقة في")}{" "}
+                        {formatDate(payInfo.approved_at)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
-                <div className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 to-indigo-50 p-4">
+              {payStatus === "rejected" && (
+                <div className="flex items-start gap-3 rounded-2xl border border-[#1a1a2e] bg-white p-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] font-bold text-[#e8c547]">
+                    !
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-[#1a1a2e]">
+                      {t("Payment rejected", "تم رفض الدفع")}
+                    </h4>
+                    {payInfo?.rejection_reason && (
+                      <p className="mt-2 text-sm leading-6 text-[#1a1a2e]">
+                        {payInfo.rejection_reason}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {payUploaded && payStatus === "pending" && (
+                <div className="flex items-start gap-3 rounded-2xl border border-[#e8c547] bg-[#e8c547]/15 p-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e8c547] text-[#1a1a2e]">
+                    ⏳
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-[#1a1a2e]">
+                      {t("Under Review", "قيد المراجعة")}
+                    </h4>
+                    {payInfo?.submitted_at && (
+                      <p className="mt-1 text-sm text-gray-700">
+                        {t("Submitted on", "تم الإرسال في")}{" "}
+                        {formatDate(payInfo.submitted_at)}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* ---------- A. Online payment ---------- */}
+              <SubPanel
+                badge="A"
+                title={t("A) Online Payment", "أ) الدفع الإلكتروني")}
+              >
+                <div className="rounded-2xl border border-[#e8c547]/60 bg-white p-4">
                   <div className="mb-4 flex items-start gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-blue-100 text-blue-700">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#e8c547] text-[#1a1a2e]">
                       💳
                     </div>
-                    <div className="flex-1">
+                    <div className="min-w-0 flex-1">
                       <h4 className="font-bold text-[#1a1a2e]">
                         {isApproved
                           ? t(
@@ -1383,17 +1461,17 @@ const HostSettings: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="mb-4 flex items-center justify-between rounded-xl border border-blue-200 bg-white px-4 py-3">
-                    <span className="text-sm font-medium text-gray-600">
+                  <div className="mb-4 flex items-center justify-between rounded-xl bg-[#1a1a2e] px-4 py-3">
+                    <span className="text-sm font-medium text-gray-300">
                       {t("Amount Due", "المبلغ المطلوب")}
                     </span>
-                    <span className="text-lg font-bold text-[#1a1a2e]">
+                    <span className="text-lg font-bold text-[#e8c547]">
                       {formatCurrency(SUBSCRIPTION_AMOUNT_LYD)}
                     </span>
                   </div>
 
                   {isApproved && (
-                    <div className="mb-4 flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                    <div className="mb-4 flex items-start gap-2 rounded-xl border border-[#1a1a2e] bg-white px-4 py-3 text-sm text-[#1a1a2e]">
                       <span>✓</span>
                       <span>
                         {t(
@@ -1408,12 +1486,10 @@ const HostSettings: React.FC = () => {
                     type="button"
                     onClick={handleMoamalatPayment}
                     disabled={moamalatLoading || !moamalatReady}
-                    className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl px-6 py-3 font-bold text-white transition active:scale-[0.98] ${
+                    className={`flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl px-6 py-3 font-bold transition active:scale-[0.98] ${
                       moamalatLoading || !moamalatReady
-                        ? "cursor-not-allowed bg-gray-400"
-                        : isApproved
-                          ? "bg-gradient-to-r from-emerald-600 to-teal-600"
-                          : "bg-gradient-to-r from-blue-600 to-indigo-600"
+                        ? "cursor-not-allowed bg-gray-300 text-white"
+                        : "bg-[#e8c547] text-[#1a1a2e] hover:brightness-95"
                     }`}
                   >
                     {moamalatLoading ? (
@@ -1445,7 +1521,7 @@ const HostSettings: React.FC = () => {
                   </button>
 
                   {moamalatError && (
-                    <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                    <div className="mt-3 rounded-xl border border-[#1a1a2e] bg-white px-4 py-3 text-sm font-medium text-[#1a1a2e]">
                       {moamalatError}
                     </div>
                   )}
@@ -1453,7 +1529,7 @@ const HostSettings: React.FC = () => {
 
                 {moamalatPayments.length > 0 && (
                   <div className="mt-4 space-y-3">
-                    <p className="text-sm font-semibold text-gray-700">
+                    <p className="text-sm font-semibold text-[#1a1a2e]">
                       {t(
                         "Previous Moamalat Payments",
                         "مدفوعات معاملات السابقة",
@@ -1463,7 +1539,7 @@ const HostSettings: React.FC = () => {
                     {moamalatPayments.map((p) => (
                       <div
                         key={p.id}
-                        className="rounded-xl border border-blue-100 bg-blue-50/40 p-3"
+                        className="rounded-xl border border-gray-200 bg-white p-3"
                       >
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                           <span className="text-sm font-semibold text-[#1a1a2e]">
@@ -1498,23 +1574,22 @@ const HostSettings: React.FC = () => {
                     ))}
                   </div>
                 )}
-              </div>
+              </SubPanel>
 
               {/* ---------- Divider ---------- */}
               <div className="flex items-center gap-3">
                 <div className="h-px flex-1 bg-gray-300" />
-                <span className="text-xs font-semibold text-gray-500">
+                <span className="rounded-full bg-[#1a1a2e] px-3 py-1 text-xs font-bold text-[#e8c547]">
                   {t("OR", "أو")}
                 </span>
                 <div className="h-px flex-1 bg-gray-300" />
               </div>
 
               {/* ---------- B. Bank transfer ---------- */}
-              <div>
-                <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-gray-700">
-                  {t("B) Bank Transfer", "ب) التحويل المصرفي")}
-                </p>
-
+              <SubPanel
+                badge="B"
+                title={t("B) Bank Transfer", "ب) التحويل المصرفي")}
+              >
                 {payStatus !== "approved" && (
                   <>
                     <input
@@ -1531,7 +1606,7 @@ const HostSettings: React.FC = () => {
                         uploading === null && paymentInputRef.current?.click()
                       }
                       disabled={uploading === "payment"}
-                      className="w-full rounded-xl border-2 border-dashed border-gray-300 bg-gray-50 p-5 text-center transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="w-full rounded-xl border-2 border-dashed border-[#1a1a2e]/30 bg-white p-5 text-center transition hover:border-[#e8c547] hover:bg-[#e8c547]/10 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {uploading === "payment" ? (
                         <>
@@ -1542,7 +1617,7 @@ const HostSettings: React.FC = () => {
                         </>
                       ) : (
                         <>
-                          <p className="font-semibold text-gray-800">
+                          <p className="font-semibold text-[#1a1a2e]">
                             📤{" "}
                             {t(
                               "Upload bank transfer receipt",
@@ -1560,7 +1635,7 @@ const HostSettings: React.FC = () => {
                     </button>
 
                     {paymentError && (
-                      <div className="mt-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+                      <div className="mt-3 rounded-xl border border-[#1a1a2e] bg-white px-4 py-3 text-sm font-medium text-[#1a1a2e]">
                         {paymentError}
                       </div>
                     )}
@@ -1569,7 +1644,7 @@ const HostSettings: React.FC = () => {
 
                 {bankTransferPayments.length > 0 && (
                   <div className="mt-4 space-y-3">
-                    <p className="text-sm font-semibold text-gray-700">
+                    <p className="text-sm font-semibold text-[#1a1a2e]">
                       {t("Uploaded Bank Receipts", "إيصالات التحويل المرفوعة")}
                     </p>
 
@@ -1578,9 +1653,9 @@ const HostSettings: React.FC = () => {
                         key={p.id}
                         className={`rounded-xl border p-3 ${
                           p.status === "rejected"
-                            ? "border-red-200 bg-red-50"
+                            ? "border-[#1a1a2e] bg-white"
                             : p.status === "approved"
-                              ? "border-emerald-200 bg-emerald-50"
+                              ? "border-[#1a1a2e] bg-white"
                               : "border-gray-200 bg-white"
                         }`}
                       >
@@ -1633,70 +1708,13 @@ const HostSettings: React.FC = () => {
                     ))}
                   </div>
                 )}
-              </div>
-
-              {/* ---------- Latest payment status ---------- */}
-              {payStatus === "approved" && (
-                <div className="flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
-                    ✓
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-emerald-800">
-                      {t("Payment approved", "تمت الموافقة على الدفع")}
-                    </h4>
-                    {payInfo?.approved_at && (
-                      <p className="mt-1 text-sm text-emerald-700">
-                        {t("Approved on", "تمت الموافقة في")}{" "}
-                        {formatDate(payInfo.approved_at)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {payStatus === "rejected" && (
-                <div className="flex items-start gap-3 rounded-2xl border border-red-200 bg-red-50 p-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 font-bold text-red-600">
-                    !
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-red-800">
-                      {t("Payment rejected", "تم رفض الدفع")}
-                    </h4>
-                    {payInfo?.rejection_reason && (
-                      <p className="mt-2 text-sm leading-6 text-red-700">
-                        {payInfo.rejection_reason}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {payUploaded && payStatus === "pending" && (
-                <div className="flex items-start gap-3 rounded-2xl border border-yellow-200 bg-yellow-50 p-4">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-yellow-100 text-yellow-700">
-                    ⏳
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-yellow-800">
-                      {t("Under Review", "قيد المراجعة")}
-                    </h4>
-                    {payInfo?.submitted_at && (
-                      <p className="mt-1 text-sm text-yellow-700">
-                        {t("Submitted on", "تم الإرسال في")}{" "}
-                        {formatDate(payInfo.submitted_at)}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              )}
+              </SubPanel>
             </div>
           )}
         </Card>
 
         {/* ========================= 4. ACCOUNT STATUS ========================= */}
-        <Card title={t("Account Status", "حالة الحساب")}>
+        <Card icon="📊" title={t("Account Status", "حالة الحساب")}>
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-sm text-gray-500">
@@ -1719,13 +1737,13 @@ const HostSettings: React.FC = () => {
             )}
           </div>
 
-          <div className="mt-4 rounded-xl border border-gray-200 bg-gray-50 p-3">
-            <p className="text-sm font-semibold text-gray-700">
+          <div className="mt-4 rounded-xl border border-gray-200 bg-white p-3">
+            <p className="text-sm font-semibold text-[#1a1a2e]">
               {t("Verification Summary", "ملخص التحقق")}
             </p>
 
             <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2.5">
+              <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2.5">
                 <span className="text-sm text-gray-600">
                   {t("ID Documents", "وثائق الهوية")}
                 </span>
@@ -1736,7 +1754,7 @@ const HostSettings: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2.5">
+              <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2.5">
                 <span className="text-sm text-gray-600">
                   {t("Payment Status", "حالة الدفع")}
                 </span>
@@ -1746,10 +1764,10 @@ const HostSettings: React.FC = () => {
                   <span
                     className={`text-sm font-semibold capitalize ${
                       payStatus === "approved"
-                        ? "text-emerald-600"
+                        ? "text-[#1a1a2e]"
                         : payStatus === "rejected"
-                          ? "text-red-600"
-                          : "text-yellow-600"
+                          ? "text-[#1a1a2e]"
+                          : "text-[#1a1a2e]"
                     }`}
                   >
                     {payStatus || "pending"}
@@ -1757,7 +1775,7 @@ const HostSettings: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2.5">
+              <div className="flex items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2.5">
                 <span className="text-sm text-gray-600">
                   {t("Overall Status", "الحالة العامة")}
                 </span>
@@ -1775,7 +1793,7 @@ const HostSettings: React.FC = () => {
       </main>
 
       {/* Mobile bottom tab bar */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-[#e8c547] bg-[#1a1a2e] pb-[env(safe-area-inset-bottom)] md:hidden">
         <ul className="mx-auto flex max-w-md">
           {NAV_LINKS.map((item) => {
             const active = location.pathname === item.href;
@@ -1784,7 +1802,7 @@ const HostSettings: React.FC = () => {
                 <Link
                   to={item.href}
                   className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-medium ${
-                    active ? "text-[#1a1a2e]" : "text-gray-400"
+                    active ? "text-[#e8c547]" : "text-gray-400"
                   }`}
                 >
                   <span

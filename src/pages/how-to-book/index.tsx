@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Navbar from "../../components/Navbar";
 import { useLanguage } from "../../hooks/useLanguage";
 import Footer from "../../components/Footer";
+import { useAuth } from "../../context/AuthContext";
 
 
 const content = {
@@ -212,62 +213,73 @@ const content = {
   },
 };
 
+const DASHBOARD_PATHS: Record<string, string> = {
+  host: "/host-dashboard",
+  admin: "/admin-dashboard",
+  super_admin: "/admin-dashboard",
+  user: "/user-dashboard",
+};
+
 export default function HowToBookPage() {
   const { lang, toggleLanguage } = useLanguage();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [openFaq, setOpenFaq] = useState<number | null>(null);
 
   const c = content[lang as keyof typeof content];
   const isAr = lang === "ar";
   const fontClass = isAr ? "font-arabic" : "font-sans";
 
-  const navLinks = [
-    { id: "home", label: isAr ? "→ الرئيسية" : "← Home", href: "/" },
+  // Same links (with icons) as the Home page, so phones get the bottom tab bar
+  const role = String(user?.role || "").toLowerCase();
+
+  const baseLinks = [
+    { id: "home", label: "Home", labelAr: "الرئيسية", href: "/", icon: "🏡" },
+    { id: "listings", label: "Browse", labelAr: "تصفح", href: "/listings", icon: "🔍" },
   ];
 
+  const navLinks = authLoading
+    ? baseLinks
+    : isAuthenticated
+      ? [
+          ...baseLinks,
+          {
+            id: "dashboard",
+            label: "Dashboard",
+            labelAr: "لوحة التحكم",
+            href: DASHBOARD_PATHS[role] || DASHBOARD_PATHS.user,
+            icon: "👤",
+          },
+        ]
+      : [
+          ...baseLinks,
+          { id: "how-to-book", label: "How to Book", labelAr: "كيفية الحجز", href: "/how-to-book", icon: "📖" },
+          { id: "start-hosting", label: "Start Hosting", labelAr: "ابدأ الاستضافة", href: "/start-hosting", icon: "🏠" },
+        ];
+
   return (
-    <div dir={c.dir} className="bg-white min-h-screen text-gray-900">
+    <div dir={c.dir} className="bg-white min-h-screen text-gray-900 pb-16 md:pb-0">
       <Navbar
         NAV_LINKS={navLinks}
-        user={null}
+        user={isAuthenticated ? user : null}
         lang={lang}
         toggleLanguage={toggleLanguage}
-       
+        defaultActiveId="how-to-book"
       />
 
-      {/* HERO */}
-      <section className="bg-gradient-to-br from-[#1a1a2e] via-[#2d2d5e] to-[#1a1a2e] py-16 px-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_30%_50%,rgba(232,197,71,0.12)_0%,transparent_60%)] pointer-events-none" />
-        <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{ backgroundImage: "repeating-linear-gradient(45deg,#e8c547 0px,#e8c547 1px,transparent 1px,transparent 40px)" }}
-        />
-        <div className="max-w-screen-xl mx-auto relative">
-          <div className="inline-flex items-center gap-2 bg-yellow-400/15 border border-yellow-400/30 text-yellow-400 px-3.5 py-1.5 rounded-full text-[11px] tracking-widest uppercase mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0" />
-            {c.badge}
-          </div>
-          <h1
-            className={`font-light text-[clamp(32px,5vw,56px)] text-white leading-[1.1] mb-3 max-w-2xl ${fontClass}`}
-          >
-            {c.title}
-            <span className="font-bold text-[#e8c547]">{c.title1}</span>
-          </h1>
-          <p className="text-white/50 text-[15px] max-w-xl leading-relaxed">{c.subtitle}</p>
-        </div>
-      </section>
+     
 
       {/* STEPS */}
-      <div className="max-w-screen-xl mx-auto px-6 py-16">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
         <div className={`text-[10px] tracking-[0.12em] uppercase text-gray-400 mb-2 font-semibold ${fontClass}`}>
           {c.stepsTitle}
         </div>
 
         <div className="mt-10 flex flex-col gap-0">
           {c.steps.map((step, i) => (
-            <div key={step.number} className="relative flex gap-6 md:gap-10">
+            <div key={step.number} className="relative flex gap-4 sm:gap-6 md:gap-10">
               {/* Timeline line */}
               <div className="flex flex-col items-center shrink-0">
-                <div className="w-12 h-12 rounded-2xl bg-[#1a1a2e] flex items-center justify-center text-yellow-400 font-bold text-[13px] shrink-0 z-10">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-[#1a1a2e] flex items-center justify-center text-yellow-400 font-bold text-[13px] shrink-0 z-10">
                   {step.number}
                 </div>
                 {i < c.steps.length - 1 && (
@@ -288,7 +300,7 @@ export default function HowToBookPage() {
                 </p>
 
                 {/* Tips */}
-                <div className="bg-gray-50 rounded-2xl p-4 mb-3 max-w-2xl">
+                <div className="bg-gray-50 border border-gray-100 rounded-2xl p-4 mb-3 max-w-2xl">
                   <ul className="flex flex-col gap-2">
                     {step.tips.map((tip) => (
                       <li key={tip} className={`flex items-start gap-2.5 text-[13px] text-gray-700 ${fontClass}`}>
@@ -305,8 +317,8 @@ export default function HowToBookPage() {
 
                 {/* Warning */}
                 {step.warning && (
-                  <div className="bg-[#1a1a2e] rounded-2xl p-4 max-w-2xl border-l-4 border-yellow-400">
-                    <p className={`text-white/80 text-[13px] leading-[1.7] ${fontClass}`}>
+                  <div className="bg-yellow-50 rounded-2xl p-4 max-w-2xl border border-yellow-200 border-s-4 border-s-yellow-400">
+                    <p className={`text-gray-700 text-[13px] leading-[1.7] ${fontClass}`}>
                       ⚠️ {step.warning}
                     </p>
                   </div>
@@ -318,14 +330,14 @@ export default function HowToBookPage() {
       </div>
 
       {/* TIPS GRID */}
-      <div className="bg-gray-50 py-16 px-6">
+      <div className="bg-gray-50 py-10 px-4 sm:py-16 sm:px-6">
         <div className="max-w-screen-xl mx-auto">
           <div className={`text-[10px] tracking-[0.12em] uppercase text-gray-400 mb-2 font-semibold ${fontClass}`}>
             {c.tipsTitle}
           </div>
-          <div className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-4">
+          <div className="mt-8 grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-4">
             {c.tips.map((tip) => (
-              <div key={tip.title} className="bg-white rounded-2xl p-5 border border-gray-100">
+              <div key={tip.title} className="bg-white rounded-2xl p-5 border border-gray-100 shadow-sm">
                 <div className="text-2xl mb-3">{tip.icon}</div>
                 <div className={`font-semibold text-[15px] text-gray-900 mb-1.5 ${fontClass}`}>
                   {tip.title}
@@ -338,7 +350,7 @@ export default function HowToBookPage() {
       </div>
 
       {/* FAQ */}
-      <div className="max-w-screen-xl mx-auto px-6 py-16">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
         <div className={`text-[10px] tracking-[0.12em] uppercase text-gray-400 mb-2 font-semibold ${fontClass}`}>
           {c.faqTitle}
         </div>
@@ -346,31 +358,31 @@ export default function HowToBookPage() {
           {c.faqs.map((faq, i) => (
             <div
               key={i}
-              className="border border-gray-200 rounded-2xl overflow-hidden"
+              className={`border rounded-2xl overflow-hidden ${
+                openFaq === i ? "border-yellow-300" : "border-gray-200"
+              }`}
             >
               <button
                 onClick={() => setOpenFaq(openFaq === i ? null : i)}
-                className={`w-full flex items-center justify-between gap-4 px-5 py-4 text-left bg-transparent border-none cursor-pointer transition-colors ${
-                  openFaq === i ? "bg-[#1a1a2e]" : "hover:bg-gray-50"
+                className={`w-full flex items-center justify-between gap-4 px-5 py-4 text-start border-none cursor-pointer transition-colors ${
+                  openFaq === i ? "bg-yellow-50" : "bg-transparent hover:bg-gray-50"
                 }`}
               >
                 <span
-                  className={`text-[14px] font-medium ${
-                    openFaq === i ? "text-yellow-400" : "text-gray-900"
-                  } ${fontClass}`}
+                  className={`text-[14px] font-medium text-gray-900 ${fontClass}`}
                 >
                   {faq.q}
                 </span>
                 <span
                   className={`text-lg shrink-0 transition-transform ${
-                    openFaq === i ? "rotate-45 text-yellow-400" : "text-gray-400"
+                    openFaq === i ? "rotate-45 text-gray-900" : "text-gray-400"
                   }`}
                 >
                   +
                 </span>
               </button>
               {openFaq === i && (
-                <div className="px-5 py-4 bg-gray-50 border-t border-gray-100">
+                <div className="px-5 py-4 bg-white border-t border-gray-100">
                   <p className={`text-[13px] text-gray-600 leading-[1.8] ${fontClass}`}>
                     {faq.a}
                   </p>
@@ -382,26 +394,25 @@ export default function HowToBookPage() {
       </div>
 
       {/* CTA */}
-      <div className="max-w-screen-xl mx-auto px-6 pb-16">
-        <div className="relative bg-gradient-to-br from-[#1a1a2e] to-[#2d2d5e] rounded-3xl px-10 py-14 text-center overflow-hidden">
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(232,197,71,0.2)_0%,transparent_60%)]" />
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 pb-10 sm:pb-16">
+        <div className="relative  border border-gray-100 rounded-3xl px-5 py-10 sm:px-10 sm:py-14 text-center overflow-hidden">
           <div className="relative z-10">
-            <h2 className={`font-light text-[clamp(24px,4vw,40px)] text-white mb-3 leading-[1.15] ${fontClass}`}>
+            <h2 className={`font-light text-[clamp(24px,4vw,40px)] text-gray-900 mb-3 leading-[1.15] ${fontClass}`}>
               {c.ctaTitle}
             </h2>
-            <p className={`text-[14px] text-white/45 max-w-md mx-auto mb-7 leading-[1.75] ${fontClass}`}>
+            <p className={`text-[14px] text-gray-500 max-w-md mx-auto mb-7 leading-[1.75] ${fontClass}`}>
               {c.ctaDesc}
             </p>
             <div className="flex gap-3 justify-center flex-wrap">
               <Link
                 to="/listings"
-                className={`bg-yellow-400 text-[#1a1a2e] px-7 py-3.5 rounded-xl text-sm font-bold no-underline hover:bg-yellow-300 transition-colors ${fontClass}`}
+                className={`bg-[#1a1a2e] text-yellow-400 px-7 py-3.5 rounded-xl text-sm font-bold no-underline hover:bg-black transition-colors ${fontClass}`}
               >
                 {c.ctaBrowse} →
               </Link>
               <Link
                 to="/signup"
-                className={`bg-white/10 text-white px-7 py-3.5 rounded-xl text-sm font-medium no-underline border border-white/20 hover:bg-white/15 transition-colors ${fontClass}`}
+                className={`bg-white text-gray-900 px-7 py-3.5 rounded-xl text-sm font-medium no-underline border border-gray-300 hover:bg-gray-50 transition-colors ${fontClass}`}
               >
                 {c.ctaSignup}
               </Link>
@@ -411,30 +422,29 @@ export default function HowToBookPage() {
       </div>
 
       {/* FOOTER */}
-   {/* FOOTER */}
-<Footer
-  content={{
-    footerDesc: c.footer.desc,
-    travelersHeading: isAr ? "المسافرون" : "Travelers",
-    howToBook: isAr ? "كيفية الحجز" : "How to Book",
-    paymentMethods: isAr ? "طرق الدفع" : "Payment Methods",
-    travelTips: isAr ? "نصائح السفر" : "Travel Tips",
+      <Footer
+        content={{
+          footerDesc: c.footer.desc,
+          travelersHeading: isAr ? "المسافرون" : "Travelers",
+          howToBook: isAr ? "كيفية الحجز" : "How to Book",
+          paymentMethods: isAr ? "طرق الدفع" : "Payment Methods",
+          travelTips: isAr ? "نصائح السفر" : "Travel Tips",
 
-    hostsHeading: isAr ? "المضيفون" : "Hosts",
-    startHosting: isAr ? "ابدأ الاستضافة" : "Start Hosting",
-    hostResources: isAr ? "موارد المضيفين" : "Host Resources",
-    pricingTips: isAr ? "نصائح التسعير" : "Pricing Tips",
+          hostsHeading: isAr ? "المضيفون" : "Hosts",
+          startHosting: isAr ? "ابدأ الاستضافة" : "Start Hosting",
+          hostResources: isAr ? "موارد المضيفين" : "Host Resources",
+          pricingTips: isAr ? "نصائح التسعير" : "Pricing Tips",
 
-    supportHeading: isAr ? "الدعم" : "Support",
-    helpCenter: isAr ? "مركز المساعدة" : "Help Center",
-    safetyInfo: isAr ? "معلومات السلامة" : "Safety Information",
-    contactUs: isAr ? "اتصل بنا" : "Contact Us",
+          supportHeading: isAr ? "الدعم" : "Support",
+          helpCenter: isAr ? "مركز المساعدة" : "Help Center",
+          safetyInfo: isAr ? "معلومات السلامة" : "Safety Information",
+          contactUs: isAr ? "اتصل بنا" : "Contact Us",
 
-    rights: c.footer.rights,
-    privacy: c.footer.privacy,
-    terms: c.footer.terms,
-  }}
-/>
+          rights: c.footer.rights,
+          privacy: c.footer.privacy,
+          terms: c.footer.terms,
+        }}
+      />
     </div>
   );
 }

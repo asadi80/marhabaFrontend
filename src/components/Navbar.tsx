@@ -79,24 +79,22 @@ export default function Navbar({
   // Always read from AuthContext instead of trusting the `user` prop.
 
   const user = isAuthenticated ? authUser : null;
- const role = String(user?.role || "").toLowerCase();
-const accountType = String(user?.account_type || "").toLowerCase();
+  const role = String(user?.role || "").toLowerCase();
+  const accountType = String(user?.account_type || "").toLowerCase();
 
-const isHost = role === "host" || accountType === "host";
+  const isHost = role === "host" || accountType === "host";
 
-const isAdmin =
-  role === "admin" && accountType === "admin";
+  const isAdmin = role === "admin" && accountType === "admin";
 
-const isSuperAdmin =
-  role === "admin" && accountType === "super_admin";
+  const isSuperAdmin = role === "admin" && accountType === "super_admin";
 
-const dashboardRole = isHost
-  ? "host"
-  : isSuperAdmin
-    ? "super_admin"
-    : isAdmin
-      ? "admin"
-      : "user";
+  const dashboardRole = isHost
+    ? "host"
+    : isSuperAdmin
+      ? "super_admin"
+      : isAdmin
+        ? "admin"
+        : "user";
 
   const roleLabel = isHost
     ? t("Host", "مضيف")
@@ -130,31 +128,31 @@ const dashboardRole = isHost
     }
   };
 
-  // Dark-background version (desktop bar)
+  // Desktop bar version (now on a light background)
   const getStatusClassesDark = () => {
-    if (!user?.status) return "bg-white/10 text-white/60 border-white/20";
+    if (!user?.status) return "bg-gray-100 text-gray-500 border-gray-200";
 
     switch (normalizedStatus) {
       case "pending":
-        return "bg-yellow-400/15 text-yellow-300 border-yellow-400/30";
+        return "bg-yellow-500 text-yellow-700 border-yellow-200";
       case "verified":
       case "active":
       case "approved":
       case "confirmed":
-        return "bg-emerald-400/15 text-emerald-300 border-emerald-400/30";
+        return "bg-emerald-50 text-emerald-700 border-emerald-200";
       case "suspended":
       case "expired":
-        return "bg-red-400/15 text-red-300 border-red-400/30";
+        return "bg-red-50 text-red-700 border-red-200";
       default:
-        return "bg-white/10 text-white/60 border-white/20";
+        return "bg-gray-100 text-gray-500 border-gray-200";
     }
   };
 
-  // Light-background version (mobile account sheet)
+  // Mobile account sheet version
   const getStatusClassesLight = () => {
     switch (normalizedStatus) {
       case "pending":
-        return "bg-amber-50 text-amber-700";
+        return "bg-yellow-500 text-yellow-700";
       case "verified":
       case "active":
       case "approved":
@@ -174,7 +172,8 @@ const dashboardRole = isHost
     if (!link.href) return true;
 
     if (link.href.startsWith("/host")) return isAuthenticated && isHost;
-    if (link.href.startsWith("/admin")) return isAuthenticated && (isAdmin || isSuperAdmin);
+    if (link.href.startsWith("/admin"))
+      return isAuthenticated && (isAdmin || isSuperAdmin);
 
     return true;
   };
@@ -191,10 +190,14 @@ const dashboardRole = isHost
   const isActive = (link: NavLink) => {
     if (defaultActiveId && defaultActiveId === link.id) return true;
     if (!link.href) return false;
-    return location.pathname === link.href || location.pathname.startsWith(`${link.href}/`);
+    return (
+      location.pathname === link.href ||
+      location.pathname.startsWith(`${link.href}/`)
+    );
   };
 
-  const label = (link: NavLink) => (isAr ? link.labelAr || link.label : link.label);
+  const label = (link: NavLink) =>
+    isAr ? link.labelAr || link.label : link.label;
 
   const goToDashboard = () => {
     setMenuOpen(false);
@@ -204,7 +207,8 @@ const dashboardRole = isHost
       return;
     }
 
-navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
+    navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);
+  };
 
   const handleLinkClick = (link: NavLink) => {
     link.onClick?.();
@@ -249,20 +253,29 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
     }
   };
 
-  const logoutText = loggingOut ? t("Logging out...", "جارٍ الخروج...") : t("Logout", "تسجيل الخروج");
+  const logoutText = loggingOut
+    ? t("Logging out...", "جارٍ الخروج...")
+    : t("Logout", "تسجيل الخروج");
 
   /* -------------------------------- Pieces ----------------------------- */
 
   const desktopLinkCls = (active: boolean) =>
     `rounded-lg px-3.5 py-2 text-[13px] font-medium no-underline transition ${
-      active ? "bg-[#e8c547]/15 text-[#e8c547]" : "text-white/55 hover:bg-[#e8c547]/10 hover:text-[#e8c547]"
+      active
+        ? "bg-yellow-500 text-gray-900"
+        : "text-gray-600 hover:bg-gray-100 hover:text-gray-900"
     }`;
 
   const renderDesktopLink = (link: NavLink) => {
     // A "dashboard" link without an href uses the role-based dashboard path
     if (link.id === "dashboard" && !link.href) {
       return (
-        <button key={link.id} type="button" onClick={goToDashboard} className={`${desktopLinkCls(false)} border-none bg-transparent`}>
+        <button
+          key={link.id}
+          type="button"
+          onClick={goToDashboard}
+          className={`${desktopLinkCls(false)} border-none bg-transparent`}
+        >
           {label(link)}
         </button>
       );
@@ -270,14 +283,24 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
 
     if (link.href) {
       return (
-        <Link key={link.id} to={link.href} onClick={() => handleLinkClick(link)} className={desktopLinkCls(isActive(link))}>
+        <Link
+          key={link.id}
+          to={link.href}
+          onClick={() => handleLinkClick(link)}
+          className={desktopLinkCls(isActive(link))}
+        >
           {label(link)}
         </Link>
       );
     }
 
     return (
-      <button key={link.id} type="button" onClick={() => handleLinkClick(link)} className={`${desktopLinkCls(isActive(link))} border-none bg-transparent`}>
+      <button
+        key={link.id}
+        type="button"
+        onClick={() => handleLinkClick(link)}
+        className={`${desktopLinkCls(isActive(link))} border-none bg-transparent`}
+      >
         {label(link)}
       </button>
     );
@@ -286,7 +309,9 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
   const renderMobileRow = (link: NavLink) => {
     const rowCls = (active: boolean) =>
       `flex w-full items-center gap-3 px-5 py-3.5 text-start text-[15px] no-underline ${
-        active ? "bg-[#e8c547]/15 font-semibold text-[#1a1a2e]" : "text-gray-700 active:bg-gray-50"
+        active
+          ? "bg-yellow-500 font-semibold text-gray-900"
+          : "text-gray-700 active:bg-gray-50"
       }`;
 
     const content = (
@@ -298,7 +323,12 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
 
     if (link.id === "dashboard" && !link.href) {
       return (
-        <button key={link.id} type="button" onClick={goToDashboard} className={`${rowCls(false)} border-none bg-transparent`}>
+        <button
+          key={link.id}
+          type="button"
+          onClick={goToDashboard}
+          className={`${rowCls(false)} border-none bg-transparent`}
+        >
           {content}
         </button>
       );
@@ -306,14 +336,24 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
 
     if (link.href) {
       return (
-        <Link key={link.id} to={link.href} onClick={() => handleLinkClick(link)} className={rowCls(isActive(link))}>
+        <Link
+          key={link.id}
+          to={link.href}
+          onClick={() => handleLinkClick(link)}
+          className={rowCls(isActive(link))}
+        >
           {content}
         </Link>
       );
     }
 
     return (
-      <button key={link.id} type="button" onClick={() => handleLinkClick(link)} className={`${rowCls(isActive(link))} border-none bg-transparent`}>
+      <button
+        key={link.id}
+        type="button"
+        onClick={() => handleLinkClick(link)}
+        className={`${rowCls(isActive(link))} border-none bg-transparent`}
+      >
         {content}
       </button>
     );
@@ -325,19 +365,21 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
     <>
       <header
         dir={isAr ? "rtl" : "ltr"}
-        className={`sticky top-0 z-50 border-b border-white/10 bg-[#1a1a2e] pt-[env(safe-area-inset-top)] ${fontClass}`}
+        className={`sticky top-0 z-50 border-b border-gray-200/80 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur ${fontClass}`}
       >
         <div className="mx-auto flex h-14 max-w-screen-xl items-center justify-between gap-4 px-4 sm:px-6 md:h-16">
           {/* Logo */}
           <Link
             to="/"
-            className="flex-shrink-0 font-arabic text-[24px] font-medium tracking-[1px] text-white no-underline md:text-[26px]"
+            className="flex-shrink-0 font-arabic text-[24px] font-medium tracking-[1px] text-[#1a1a2e] no-underline md:text-[26px]"
           >
-            مر<span className="font-bold text-[#e8c547]">حبا</span>
+            مر<span className="font-bold text-yellow-500">حبا</span>
           </Link>
 
           {/* Desktop links */}
-          <nav className="hidden flex-1 items-center gap-1 md:flex">{visibleLinks.map(renderDesktopLink)}</nav>
+          <nav className="hidden flex-1 items-center gap-1 md:flex">
+            {visibleLinks.map(renderDesktopLink)}
+          </nav>
 
           {/* Right side */}
           <div className="flex items-center gap-2 md:gap-3">
@@ -346,28 +388,35 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
               type="button"
               onClick={toggleLanguage}
               aria-label={t("Switch to Arabic", "التبديل إلى الإنجليزية")}
-              className="flex h-9 min-w-[40px] cursor-pointer items-center justify-center rounded-full border border-[#e8c547]/30 bg-[#e8c547]/15 px-2.5 text-sm text-[#e8c547] active:scale-95"
+              className="flex h-9 min-w-[40px] cursor-pointer items-center justify-center rounded-full border border-gray-200 bg-gray-50 px-2.5 text-sm text-gray-700 active:scale-95"
             >
-              {isAr ? "🇬🇧" : "🇱🇾"}
+              {isAr ? "English" : "عربي"}
             </button>
 
             {/* Desktop: user chip + logout, or sign in */}
             {user ? (
               <div className="hidden items-center gap-3 md:flex">
-                <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-white/5 py-1 pe-3 ps-1">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#e8c547] text-xs font-bold text-[#1a1a2e]">
+                <div className="flex items-center gap-2.5 rounded-full border border-gray-200 bg-gray-50 py-1 pe-3 ps-1">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1a1a2e] text-xs font-bold text-yellow-400">
                     {getInitials(user.name)}
                   </span>
 
                   <div className="min-w-0 leading-tight">
-                    <p className="max-w-[140px] truncate text-[12px] font-medium text-white" title={user.name}>
+                    <p
+                      className="max-w-[140px] truncate text-[12px] font-medium text-gray-900"
+                      title={user.name}
+                    >
                       {user.name}
                     </p>
 
                     <div className="mt-0.5 flex items-center gap-1.5">
-                      <span className="text-[10px] text-white/55">{roleLabel}</span>
+                      <span className="text-[10px] text-gray-500">
+                        {roleLabel}
+                      </span>
                       {user.status && (
-                        <span className={`rounded-full border px-1.5 py-px text-[9px] font-medium ${getStatusClassesDark()}`}>
+                        <span
+                          className={`rounded-full border px-1.5 py-px text-[9px] font-medium ${getStatusClassesDark()}`}
+                        >
                           {getStatusLabel()}
                         </span>
                       )}
@@ -379,15 +428,17 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
                   type="button"
                   disabled={loggingOut}
                   onClick={handleLogout}
-                  className="cursor-pointer rounded-lg border border-[#e8c547]/60 bg-transparent px-3.5 py-1.5 text-[12px] font-medium text-[#e8c547] transition hover:border-red-400 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="cursor-pointer rounded-lg border border-gray-300 bg-transparent px-3.5 py-1.5 text-[12px] font-medium text-gray-800 transition hover:border-red-400 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {loggingOut ? t("Logging out...", "جارٍ الخروج...") : t("Logout", "خروج")}
+                  {loggingOut
+                    ? t("Logging out...", "جارٍ الخروج...")
+                    : t("Logout", "خروج")}
                 </button>
               </div>
             ) : (
               <Link
                 to="/login"
-                className="hidden rounded-lg border border-[#e8c547]/60 px-3.5 py-1.5 text-[12px] font-medium text-[#e8c547] no-underline transition hover:bg-[#e8c547]/10 sm:block"
+                className="hidden rounded-lg bg-[#1a1a2e] px-3.5 py-1.5 text-[12px] font-medium text-yellow-400 no-underline transition hover:bg-black sm:block"
               >
                 {t("Sign in", "تسجيل الدخول")}
               </Link>
@@ -399,10 +450,10 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
               onClick={() => setMenuOpen((o) => !o)}
               aria-expanded={menuOpen}
               aria-label={t("Menu", "القائمة")}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-2xl text-[#e8c547] active:scale-95 md:hidden"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-none bg-transparent text-2xl text-[#1a1a2e] active:scale-95 md:hidden"
             >
               {hasTabBar && user ? (
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#e8c547] text-xs font-bold text-[#1a1a2e]">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#1a1a2e] text-xs font-bold text-yellow-400">
                   {getInitials(user.name)}
                 </span>
               ) : menuOpen ? (
@@ -421,23 +472,27 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
               type="button"
               aria-label={t("Close menu", "إغلاق القائمة")}
               onClick={() => setMenuOpen(false)}
-              className="fixed inset-0 top-14 z-40 cursor-default border-none bg-black/40 md:hidden"
+              className="fixed inset-0 top-14 z-40 cursor-default border-none bg-black/30 md:hidden"
             />
 
             <div className="absolute inset-x-0 top-full z-50 max-h-[75vh] overflow-y-auto rounded-b-2xl bg-white text-gray-900 shadow-xl md:hidden">
               {/* Account */}
               {user && (
                 <div className="flex items-center gap-3 border-b border-gray-100 px-5 py-4">
-                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] text-base font-bold text-[#e8c547]">
+                  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[#1a1a2e] text-base font-bold text-yellow-400">
                     {getInitials(user.name)}
                   </span>
 
                   <div className="min-w-0">
                     <p className="truncate font-semibold">{user.name}</p>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">{roleLabel}</span>
+                      <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] text-gray-600">
+                        {roleLabel}
+                      </span>
                       {user.status && (
-                        <span className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${getStatusClassesLight()}`}>
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${getStatusClassesLight()}`}
+                        >
                           {getStatusLabel()}
                         </span>
                       )}
@@ -447,7 +502,9 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
               )}
 
               {/* Links (only when there is no bottom tab bar) */}
-              {!hasTabBar && <div className="py-1">{visibleLinks.map(renderMobileRow)}</div>}
+              {!hasTabBar && (
+                <div className="py-1">{visibleLinks.map(renderMobileRow)}</div>
+              )}
 
               {/* Dashboard shortcut (only if the links don't already have one) */}
               {user && !hasDashboardLink && (
@@ -476,7 +533,7 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
                   <Link
                     to="/login"
                     onClick={() => setMenuOpen(false)}
-                    className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1a1a2e] text-sm font-semibold text-[#e8c547] no-underline"
+                    className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-[#1a1a2e] text-sm font-semibold text-yellow-400 no-underline"
                   >
                     {t("Sign in", "تسجيل الدخول")}
                   </Link>
@@ -506,9 +563,15 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
                         active ? "text-[#1a1a2e]" : "text-gray-400"
                       }`}
                     >
-                      <span className={`text-xl ${active ? "" : "opacity-60 grayscale"}`}>{link.icon}</span>
+                      <span
+                        className={`text-xl ${active ? "" : "opacity-60 grayscale"}`}
+                      >
+                        {link.icon}
+                      </span>
                       {label(link)}
-                      <span className={`h-1 w-1 rounded-full ${active ? "bg-[#e8c547]" : "bg-transparent"}`} />
+                      <span
+                        className={`h-1 w-1 rounded-full ${active ? "bg-yellow-400" : "bg-transparent"}`}
+                      />
                     </Link>
                   ) : (
                     <button
@@ -518,9 +581,15 @@ navigate(DASHBOARD_PATHS[dashboardRole] || DASHBOARD_PATHS.user);  };
                         active ? "text-[#1a1a2e]" : "text-gray-400"
                       }`}
                     >
-                      <span className={`text-xl ${active ? "" : "opacity-60 grayscale"}`}>{link.icon}</span>
+                      <span
+                        className={`text-xl ${active ? "" : "opacity-60 grayscale"}`}
+                      >
+                        {link.icon}
+                      </span>
                       {label(link)}
-                      <span className={`h-1 w-1 rounded-full ${active ? "bg-[#e8c547]" : "bg-transparent"}`} />
+                      <span
+                        className={`h-1 w-1 rounded-full ${active ? "bg-yellow-400" : "bg-transparent"}`}
+                      />
                     </button>
                   )}
                 </li>

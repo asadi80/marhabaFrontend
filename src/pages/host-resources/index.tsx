@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 
 import Navbar from "../../components/Navbar";
-import { useLanguage } from "../../hooks/useLanguage";
+import { useAuth } from "../../context/AuthContext";
 import Footer from "../../components/Footer";
 
 
@@ -63,6 +63,14 @@ type QuickLink = {
   icon: string;
   label: string;
   id: string;
+};
+
+// Where the "Dashboard" tab goes for each role. Make sure these match your router.
+const DASHBOARD_PATHS: Record<string, string> = {
+  host: "/host-dashboard",
+  admin: "/admin-dashboard",
+  super_admin: "/admin-dashboard",
+  user: "/user-dashboard",
 };
 
 const content: Record<Language, HostResourcesContent> = {
@@ -771,17 +779,38 @@ export default function HostResourcesPage() {
   const [lang, setLang] = useState<Language>("en");
   const [activeSection, setActiveSection] = useState<string | null>(null);
 
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+
   const c = content[lang];
   const isAr = lang === "ar";
   const ql = QUICK_LINKS[lang];
 
-  const navLinks = [
-    {
-      id: "home",
-      label: isAr ? "→ الرئيسية" : "← Home",
-      href: "/",
-    },
+  // Same links (with icons) as the Home page, so phones get the bottom tab bar.
+  const role = String(user?.role || "").toLowerCase();
+
+  const baseLinks = [
+    { id: "home", label: "Home", labelAr: "الرئيسية", href: "/", icon: "🏡" },
+    { id: "listings", label: "Browse", labelAr: "تصفح", href: "/listings", icon: "🔍" },
   ];
+
+  const navLinks = authLoading
+    ? baseLinks
+    : isAuthenticated
+      ? [
+          ...baseLinks,
+          {
+            id: "dashboard",
+            label: "Dashboard",
+            labelAr: "لوحة التحكم",
+            href: DASHBOARD_PATHS[role] || DASHBOARD_PATHS.user,
+            icon: "👤",
+          },
+        ]
+      : [
+          ...baseLinks,
+          { id: "how-to-book", label: "How to Book", labelAr: "كيفية الحجز", href: "/how-to-book", icon: "📖" },
+          { id: "start-hosting", label: "Start Hosting", labelAr: "ابدأ الاستضافة", href: "/start-hosting", icon: "🏠" },
+        ];
 
   const toggleLanguage = () => {
     setLang((currentLang) => (currentLang === "en" ? "ar" : "en"));
@@ -790,102 +819,36 @@ export default function HostResourcesPage() {
   return (
     <div
       dir={c.dir}
-      className="bg-white min-h-screen text-gray-900"
+      className="bg-white min-h-screen text-gray-900 pb-16 md:pb-0"
     >
       <Navbar
         NAV_LINKS={navLinks}
-        user={null}
+        user={isAuthenticated ? user : null}
         lang={lang}
         toggleLanguage={toggleLanguage}
       />
 
-      {/* ── HERO ── */}
-      <section className="bg-gradient-to-br from-[#1a1a2e] via-[#2d2d5e] to-[#1a1a2e] py-16 px-6 relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_80%_30%,rgba(232,197,71,0.15)_0%,transparent_60%)] pointer-events-none" />
-
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_10%_70%,rgba(55,138,221,0.08)_0%,transparent_50%)] pointer-events-none" />
-
-        <div
-          className="absolute inset-0 opacity-[0.04] pointer-events-none"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg,#e8c547 0px,#e8c547 1px,transparent 1px,transparent 40px)",
-          }}
-        />
-
-        <div className="max-w-screen-xl mx-auto relative">
-          <div className="inline-flex items-center gap-2 bg-yellow-400/15 border border-yellow-400/30 text-yellow-400 px-3.5 py-1.5 rounded-full text-[11px] tracking-widest uppercase mb-5">
-            <span className="w-1.5 h-1.5 rounded-full bg-yellow-400 shrink-0" />
-            {c.badge}
-          </div>
-
-          <h1
-            className={`font-light text-[clamp(32px,5vw,56px)] text-white leading-[1.1] mb-3 ${
-              isAr
-                ? "font-['Cairo','Tajawal',sans-serif]"
-                : "font-['Fraunces',serif] italic"
-            }`}
-          >
-            {c.title}
-            <span className="font-bold text-[#e8c547]">
-              {" "}
-              {c.title1}
-            </span>
-          </h1>
-
-          <p className="text-white/50 text-[15px] mb-5">
-            {c.subtitle}
-          </p>
-
-          <div className="flex flex-wrap gap-3">
-            <span className="text-[12px] text-white/40 bg-white/5 border border-white/10 rounded-full px-3 py-1">
-              {c.effective}
-            </span>
-
-            <span className="text-[12px] text-white/40 bg-white/5 border border-white/10 rounded-full px-3 py-1">
-              {c.lastUpdated}
-            </span>
-          </div>
-
-          {/* Hero CTAs */}
-          <div className="flex gap-3 mt-8 flex-wrap">
-            <Link
-              to="/host/listings"
-              className="inline-flex items-center gap-2 bg-yellow-400 text-[#1a1a2e] px-6 py-3 rounded-xl text-sm font-bold no-underline hover:bg-yellow-300 transition-colors"
-            >
-              {isAr ? "لوحة تحكم المضيف ←" : "Host Dashboard →"}
-            </Link>
-
-            <Link
-              to="/start-hosting"
-              className="inline-flex items-center gap-2 bg-white/10 text-white px-6 py-3 rounded-xl text-sm font-medium no-underline border border-white/20 hover:bg-white/15 transition-colors"
-            >
-              {isAr ? "دليل البدء" : "Getting Started Guide"}
-            </Link>
-          </div>
-        </div>
-      </section>
 
       {/* ── QUICK-ACCESS CARDS ── */}
-      <div className="border-b border-gray-100 bg-[#fafaf9]">
-        <div className="max-w-screen-xl mx-auto px-6 py-6">
+      <div className="border-b border-gray-100 bg-gray-50">
+        <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-5 sm:py-6">
           <p className="text-[10px] tracking-[0.12em] uppercase text-gray-400 mb-4 font-semibold">
             {isAr ? "انتقل إلى" : "Jump to"}
           </p>
 
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-3">
+          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2 sm:gap-3">
             {ql.map((link) => (
               <a
                 key={link.id}
                 href={`#${link.id}`}
                 onClick={() => setActiveSection(link.id)}
-                className="flex flex-col items-center gap-1.5 p-3 rounded-2xl bg-white border border-gray-100 hover:border-yellow-400/50 hover:shadow-sm transition-all no-underline group"
+                className="flex flex-col items-center gap-1.5 p-2 sm:p-3 rounded-2xl bg-white border border-gray-100 hover:border-yellow-400/50 hover:shadow-sm active:scale-95 transition-all no-underline group min-w-0"
               >
                 <span className="text-2xl">
                   {link.icon}
                 </span>
 
-                <span className="text-[10px] font-semibold text-gray-500 text-center leading-tight group-hover:text-[#1a1a2e] transition-colors">
+                <span className="text-[10px] font-semibold text-gray-500 text-center leading-tight break-words max-w-full group-hover:text-[#1a1a2e] transition-colors">
                   {link.label}
                 </span>
               </a>
@@ -895,7 +858,7 @@ export default function HostResourcesPage() {
       </div>
 
       {/* ── BODY ── */}
-      <div className="max-w-screen-xl mx-auto px-6 py-12 flex gap-10">
+      <div className="max-w-screen-xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex gap-10">
         {/* TOC — desktop */}
         <aside className="hidden lg:block w-64 shrink-0">
           <div className="sticky top-28">
@@ -927,12 +890,12 @@ export default function HostResourcesPage() {
             </nav>
 
             {/* Sidebar CTAs */}
-            <div className="mt-8 bg-[#1a1a2e] rounded-2xl p-5">
-              <p className="text-[11px] text-yellow-400/70 font-semibold uppercase tracking-widest mb-2">
+            <div className="mt-8 bg-gray-50 border border-gray-100 rounded-2xl p-5">
+              <p className="text-[11px] text-yellow-700 font-semibold uppercase tracking-widest mb-2">
                 {isAr ? "جاهز؟" : "Ready?"}
               </p>
 
-              <p className="text-[13px] text-white/60 leading-[1.6] mb-4">
+              <p className="text-[13px] text-gray-600 leading-[1.6] mb-4">
                 {isAr
                   ? "ادخل للوحة تحكم المضيف."
                   : "Go to your Host Dashboard."}
@@ -940,7 +903,7 @@ export default function HostResourcesPage() {
 
               <Link
                 to="/host/listings"
-                className="inline-flex items-center gap-1.5 bg-yellow-400 text-[#1a1a2e] px-4 py-2 rounded-lg text-[12px] font-bold no-underline w-full justify-center"
+                className="inline-flex items-center gap-1.5 bg-[#1a1a2e] text-yellow-400 px-4 py-2 rounded-lg text-[12px] font-bold no-underline w-full justify-center hover:bg-black"
               >
                 {isAr ? "لوحة التحكم" : "Host Dashboard"} →
               </Link>
@@ -958,7 +921,7 @@ export default function HostResourcesPage() {
 
         {/* CONTENT */}
         <main className="flex-1 min-w-0 max-w-3xl">
-          <div className="flex flex-col gap-10">
+          <div className="flex flex-col gap-8 sm:gap-10">
             {c.sections.map((s, i) => (
               <section
                 key={s.id}
@@ -967,13 +930,13 @@ export default function HostResourcesPage() {
                 onMouseEnter={() => setActiveSection(s.id)}
               >
                 {/* Section header */}
-                <div className="flex items-center gap-3 mb-5">
-                  <span className="w-9 h-9 rounded-xl bg-[#1a1a2e] flex items-center justify-center text-lg shrink-0">
+                <div className="flex items-center gap-3 mb-4 sm:mb-5">
+                  <span className="w-9 h-9 rounded-xl bg-yellow-100 flex items-center justify-center text-lg shrink-0">
                     {s.icon}
                   </span>
 
                   <h2
-                    className={`font-semibold text-[18px] text-gray-900 ${
+                    className={`font-semibold text-[17px] sm:text-[18px] text-gray-900 ${
                       isAr
                         ? "font-['Cairo','Tajawal',sans-serif]"
                         : ""
@@ -992,11 +955,11 @@ export default function HostResourcesPage() {
 
                 {/* Numbered steps */}
                 {s.steps && (
-                  <div className="flex flex-col gap-4 mt-1">
+                  <div className="flex flex-col gap-3 sm:gap-4 mt-1">
                     {s.steps.map((step) => (
                       <div
                         key={step.num}
-                        className="flex gap-4 bg-gray-50 rounded-2xl p-5 border border-gray-100"
+                        className="flex gap-3 sm:gap-4 bg-gray-50 rounded-2xl p-4 sm:p-5 border border-gray-100"
                       >
                         <div className="w-10 h-10 rounded-xl bg-[#1a1a2e] flex items-center justify-center shrink-0">
                           <span className="text-yellow-400 text-[12px] font-bold">
@@ -1004,7 +967,7 @@ export default function HostResourcesPage() {
                           </span>
                         </div>
 
-                        <div>
+                        <div className="min-w-0">
                           <div className="font-semibold text-[14px] text-gray-900 mb-1">
                             {step.title}
                           </div>
@@ -1020,11 +983,11 @@ export default function HostResourcesPage() {
 
                 {/* Subsections */}
                 {s.subsections && (
-                  <div className="flex flex-col gap-5 mt-2">
+                  <div className="flex flex-col gap-4 sm:gap-5 mt-2">
                     {s.subsections.map((sub) => (
                       <div
                         key={sub.title}
-                        className="bg-gray-50 rounded-2xl p-5"
+                        className="bg-gray-50 border border-gray-100 rounded-2xl p-4 sm:p-5"
                       >
                         <div className="text-[11px] tracking-[0.1em] uppercase text-gray-400 mb-3 font-semibold">
                           {sub.title}
@@ -1104,17 +1067,17 @@ export default function HostResourcesPage() {
 
                 {/* Contact card */}
                 {s.contactCard && (
-                  <div className="mt-4 border border-gray-200 rounded-2xl p-5 flex items-start gap-4">
-                    <div className="w-12 h-12 rounded-xl bg-[#1a1a2e] flex items-center justify-center text-xl shrink-0">
+                  <div className="mt-4 border border-gray-200 rounded-2xl p-4 sm:p-5 flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-yellow-100 flex items-center justify-center text-xl shrink-0">
                       🏢
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <div className="font-semibold text-gray-900 mb-1">
                         {s.contactCard.name}
                       </div>
 
-                      <div className="text-[13px] text-gray-500 mb-0.5">
+                      <div className="text-[13px] text-gray-500 mb-0.5 break-words">
                         {isAr ? "البريد الإلكتروني" : "Email"}:{" "}
                         <a
                           href={`mailto:${s.contactCard.email}`}
@@ -1129,7 +1092,7 @@ export default function HostResourcesPage() {
                         {s.contactCard.location}
                       </div>
 
-                      <div className="text-[12px] text-yellow-600 font-medium mt-1">
+                      <div className="text-[12px] text-yellow-700 font-medium mt-1">
                         ⚡ {s.contactCard.response}
                       </div>
                     </div>
@@ -1137,23 +1100,21 @@ export default function HostResourcesPage() {
                 )}
 
                 {i < c.sections.length - 1 && (
-                  <div className="mt-10 border-b border-gray-100" />
+                  <div className="mt-8 sm:mt-10 border-b border-gray-100" />
                 )}
               </section>
             ))}
           </div>
 
           {/* Bottom CTA */}
-          <div className="mt-12 bg-gradient-to-br from-[#1a1a2e] to-[#2d2d5e] rounded-2xl p-8 text-center relative overflow-hidden">
-            <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(232,197,71,0.15)_0%,transparent_60%)] pointer-events-none" />
-
+          <div className="mt-10 sm:mt-12  border border-gray-100 rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden">
             <div className="relative">
-              <div className="text-[10px] tracking-[0.12em] uppercase text-yellow-400/60 mb-3">
+              <div className="text-[10px] tracking-[0.12em] uppercase text-yellow-700 mb-3">
                 {isAr ? "ابدأ اليوم" : "Start today"}
               </div>
 
               <h3
-                className={`font-light text-[22px] text-white mb-2 ${
+                className={`font-light text-[22px] text-gray-900 mb-2 ${
                   isAr
                     ? "font-['Cairo','Tajawal',sans-serif]"
                     : "font-['Fraunces',serif] italic"
@@ -1164,7 +1125,7 @@ export default function HostResourcesPage() {
                   : "Put these resources to work"}
               </h3>
 
-              <p className="text-white/40 text-[13px] mb-6">
+              <p className="text-gray-500 text-[13px] mb-6">
                 {isAr
                   ? "انضم لمئات المضيفين الليبيين على مرحبا"
                   : "Manage your listings, bookings, and availability from one place"}
@@ -1173,7 +1134,7 @@ export default function HostResourcesPage() {
               <div className="flex gap-3 justify-center flex-wrap">
                 <Link
                   to="/host/listings"
-                  className="inline-flex items-center gap-2 bg-yellow-400 text-[#1a1a2e] px-6 py-3 rounded-xl text-sm font-bold no-underline"
+                  className="inline-flex items-center gap-2 bg-[#1a1a2e] text-yellow-400 px-6 py-3 rounded-xl text-sm font-bold no-underline hover:bg-black"
                 >
                   {isAr
                     ? "لوحة تحكم المضيف"
@@ -1183,7 +1144,7 @@ export default function HostResourcesPage() {
 
                 <Link
                   to="/contact"
-                  className="inline-flex items-center gap-2 bg-white/10 text-white px-6 py-3 rounded-xl text-sm font-medium no-underline border border-white/20"
+                  className="inline-flex items-center gap-2 bg-white text-gray-900 px-6 py-3 rounded-xl text-sm font-medium no-underline border border-gray-300 hover:bg-gray-50"
                 >
                   {isAr ? "تواصل مع الدعم" : "Contact Support"}
                 </Link>
@@ -1203,33 +1164,32 @@ export default function HostResourcesPage() {
       </div>
 
       {/* FOOTER */}
-  {/* FOOTER */}
-<div className="mt-10">
-  <Footer
-    content={{
-      footerDesc: c.footer.desc,
+      <div className="mt-10">
+        <Footer
+          content={{
+            footerDesc: c.footer.desc,
 
-      travelersHeading: isAr ? "المسافرون" : "Travelers",
-      howToBook: isAr ? "كيفية الحجز" : "How to Book",
-      paymentMethods: isAr ? "طرق الدفع" : "Payment Methods",
-      travelTips: isAr ? "نصائح السفر" : "Travel Tips",
+            travelersHeading: isAr ? "المسافرون" : "Travelers",
+            howToBook: isAr ? "كيفية الحجز" : "How to Book",
+            paymentMethods: isAr ? "طرق الدفع" : "Payment Methods",
+            travelTips: isAr ? "نصائح السفر" : "Travel Tips",
 
-      hostsHeading: isAr ? "المضيفون" : "Hosts",
-      startHosting: isAr ? "ابدأ الاستضافة" : "Start Hosting",
-      hostResources: isAr ? "موارد المضيفين" : "Host Resources",
-      pricingTips: isAr ? "نصائح التسعير" : "Pricing Tips",
+            hostsHeading: isAr ? "المضيفون" : "Hosts",
+            startHosting: isAr ? "ابدأ الاستضافة" : "Start Hosting",
+            hostResources: isAr ? "موارد المضيفين" : "Host Resources",
+            pricingTips: isAr ? "نصائح التسعير" : "Pricing Tips",
 
-      supportHeading: isAr ? "الدعم" : "Support",
-      helpCenter: isAr ? "مركز المساعدة" : "Help Center",
-      safetyInfo: isAr ? "معلومات السلامة" : "Safety Information",
-      contactUs: isAr ? "اتصل بنا" : "Contact Us",
+            supportHeading: isAr ? "الدعم" : "Support",
+            helpCenter: isAr ? "مركز المساعدة" : "Help Center",
+            safetyInfo: isAr ? "معلومات السلامة" : "Safety Information",
+            contactUs: isAr ? "اتصل بنا" : "Contact Us",
 
-      rights: c.footer.rights,
-      privacy: c.footer.privacy,
-      terms: c.footer.terms,
-    }}
-  />
-</div>
+            rights: c.footer.rights,
+            privacy: c.footer.privacy,
+            terms: c.footer.terms,
+          }}
+        />
+      </div>
     </div>
   );
 }

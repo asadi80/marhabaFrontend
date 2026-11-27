@@ -18,7 +18,11 @@ import { apiService } from "../services/api";
 // Types
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type AccountType = "traveler" | "host";
+export type AccountType =
+  | "traveler"
+  | "host"
+  | "admin"
+  | "super_admin";
 
 export interface VerificationStatus {
   [key: string]: any;
@@ -26,13 +30,14 @@ export interface VerificationStatus {
 
 export interface User {
   id: string;
-  role: string;
-  account_type?: AccountType;
   name: string;
   email: string;
-  created_at?: any;
+  role: string;
+  account_type: AccountType;
+  status: string;
+  created_at?: string;
 
-  verificationStatus?: VerificationStatus | null;
+  verificationStatus?: Record<string, any>;
   requiresIdUpload?: boolean;
   isHostApproved?: boolean;
 
@@ -113,25 +118,31 @@ function userFromToken(accessToken: string): User | null {
     claims.user_id ||
     claims.id;
 
-  const role =
-    claims.role ||
-    claims.user_role;
+  const role = claims.role || claims.user_role;
 
   const accountType =
-    claims.account_type ||
-    claims.accountType;
+    claims.account_type || claims.accountType;
 
-  if (!id) return null;
+  if (!id || !accountType) return null;
+
+  const validAccountTypes: AccountType[] = [
+    "traveler",
+    "host",
+    "admin",
+    "super_admin",
+  ];
+
+  if (!validAccountTypes.includes(accountType)) {
+    return null;
+  }
 
   return {
     id: String(id),
     role: role ?? "user",
-
-    account_type:
-      accountType === "host" ? "host" : "traveler",
-
+    account_type: accountType as AccountType,
     name: claims.name ?? "",
     email: claims.email ?? "",
+    status: claims.status ?? "unknown",
   };
 }
 

@@ -1,8 +1,8 @@
 import React, { useState } from "react";
-import { Link } from "react-router-dom";
 
 import Navbar from "../../components/Navbar";
 import { useLanguage } from "../../hooks/useLanguage";
+import { useAuth } from "../../context/AuthContext";
 import Footer from "../../components/Footer";
 
 type Language = "en" | "ar";
@@ -56,6 +56,14 @@ type SafetyContent = {
   };
 };
 
+// Where the "Dashboard" tab goes for each role. Make sure these match your router.
+const DASHBOARD_PATHS: Record<string, string> = {
+  host: "/host-dashboard",
+  admin: "/admin-dashboard",
+  super_admin: "/admin-dashboard",
+  user: "/user-dashboard",
+};
+
 const content: Record<Language, SafetyContent> = {
   en: {
     dir: "ltr",
@@ -66,18 +74,14 @@ const content: Record<Language, SafetyContent> = {
     effective: "Updated regularly",
     lastUpdated: "Report incidents 24/7",
 
+    /* ── STAT PILLS ── */
     stats: [
       { value: "24/7", label: "Incident reporting" },
-      {
-        value: "100%",
-        label: "Direct payments — no middleman",
-      },
-      {
-        value: "48h",
-        label: "Abuse review turnaround",
-      },
+      { value: "100%", label: "Direct payments — no middleman" },
+      { value: "48h", label: "Abuse review turnaround" },
     ],
 
+    /* ── SECTIONS ── */
     sections: [
       {
         id: "guests",
@@ -113,7 +117,6 @@ const content: Record<Language, SafetyContent> = {
           },
         ],
       },
-
       {
         id: "hosts",
         icon: "🏠",
@@ -148,7 +151,6 @@ const content: Record<Language, SafetyContent> = {
           },
         ],
       },
-
       {
         id: "payments",
         icon: "💳",
@@ -183,7 +185,6 @@ const content: Record<Language, SafetyContent> = {
           },
         ],
       },
-
       {
         id: "reporting",
         icon: "🚨",
@@ -220,20 +221,18 @@ const content: Record<Language, SafetyContent> = {
       },
     ],
 
+    /* ── EMERGENCY CONTACTS ── */
     emergencyHeading: "Emergency Contacts in Libya",
     emergencyNote:
       "Save these numbers before your trip. Availability may vary by region.",
-
     emergencies: [
       { label: "Police", number: "1515" },
       { label: "Ambulance", number: "1120" },
       { label: "Fire Brigade", number: "1122" },
-      {
-        label: "Marhaba Safety",
-        number: "safety@mar-haba.ly",
-      },
+      { label: "Marhaba Safety", number: "safety@mar-haba.ly" },
     ],
 
+    /* ── CTA ── */
     ctaEyebrow: "Need to report something?",
     ctaTitle: "We're here around the clock",
     ctaBody:
@@ -248,6 +247,9 @@ const content: Record<Language, SafetyContent> = {
     },
   },
 
+  /* ════════════════════════════════════
+     ARABIC
+  ════════════════════════════════════ */
   ar: {
     dir: "rtl",
     badge: "سلامتك تهمنا",
@@ -258,18 +260,9 @@ const content: Record<Language, SafetyContent> = {
     lastUpdated: "الإبلاغ عن الحوادث 24/7",
 
     stats: [
-      {
-        value: "24/7",
-        label: "الإبلاغ عن الحوادث",
-      },
-      {
-        value: "100%",
-        label: "مدفوعات مباشرة — بلا وسيط",
-      },
-      {
-        value: "48h",
-        label: "مراجعة بلاغات الإساءة",
-      },
+      { value: "24/7", label: "الإبلاغ عن الحوادث" },
+      { value: "100%", label: "مدفوعات مباشرة — بلا وسيط" },
+      { value: "48h", label: "مراجعة بلاغات الإساءة" },
     ],
 
     sections: [
@@ -306,7 +299,6 @@ const content: Record<Language, SafetyContent> = {
           },
         ],
       },
-
       {
         id: "hosts",
         icon: "🏠",
@@ -341,7 +333,6 @@ const content: Record<Language, SafetyContent> = {
           },
         ],
       },
-
       {
         id: "payments",
         icon: "💳",
@@ -375,7 +366,6 @@ const content: Record<Language, SafetyContent> = {
           },
         ],
       },
-
       {
         id: "reporting",
         icon: "🚨",
@@ -413,24 +403,11 @@ const content: Record<Language, SafetyContent> = {
 
     emergencyHeading: "جهات الطوارئ في ليبيا",
     emergencyNote: "احفظ هذه الأرقام قبل رحلتك. قد يتفاوت التوفر حسب المنطقة.",
-
     emergencies: [
-      {
-        label: "الشرطة",
-        number: "1515",
-      },
-      {
-        label: "الإسعاف",
-        number: "1120",
-      },
-      {
-        label: "الإطفاء",
-        number: "1122",
-      },
-      {
-        label: "سلامة مرحبا",
-        number: "safety@mar-haba.ly",
-      },
+      { label: "الشرطة", number: "1515" },
+      { label: "الإسعاف", number: "1120" },
+      { label: "الإطفاء", number: "1122" },
+      { label: "سلامة مرحبا", number: "safety@mar-haba.ly" },
     ],
 
     ctaEyebrow: "هل تريد الإبلاغ عن شيء؟",
@@ -448,6 +425,14 @@ const content: Record<Language, SafetyContent> = {
   },
 };
 
+// All sections share one neutral yellow style (the `color` field in the data is kept, just not used for color).
+const neutralColors = {
+  bg: "bg-yellow-50",
+  border: "border-yellow-200",
+  text: "text-gray-800",
+  dot: "bg-yellow-400",
+};
+
 const sectionColorMap: Record<
   string,
   {
@@ -457,48 +442,48 @@ const sectionColorMap: Record<
     dot: string;
   }
 > = {
-  "#2563eb": {
-    bg: "bg-blue-50",
-    border: "border-blue-200",
-    text: "text-blue-700",
-    dot: "bg-blue-500",
-  },
-  "#059669": {
-    bg: "bg-emerald-50",
-    border: "border-emerald-200",
-    text: "text-emerald-700",
-    dot: "bg-emerald-500",
-  },
-  "#d97706": {
-    bg: "bg-amber-50",
-    border: "border-amber-200",
-    text: "text-amber-700",
-    dot: "bg-amber-500",
-  },
-  "#dc2626": {
-    bg: "bg-red-50",
-    border: "border-red-200",
-    text: "text-red-700",
-    dot: "bg-red-500",
-  },
+  "#2563eb": neutralColors,
+  "#059669": neutralColors,
+  "#d97706": neutralColors,
+  "#dc2626": neutralColors,
 };
 
 const SafetyPage: React.FC = () => {
   const [openItems, setOpenItems] = useState<Record<string, boolean>>({});
 
   const { lang, toggleLanguage } = useLanguage();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const currentLang = lang as Language;
   const c = content[currentLang] ?? content.en;
   const isAr = currentLang === "ar";
 
-  const navLinks = [
-    {
-      id: "home",
-      label: isAr ? "→ الرئيسية" : "← Home",
-      href: "/",
-    },
+  // Same links (with icons) as the Home page, so phones get the bottom tab bar.
+  const role = String(user?.role || "").toLowerCase();
+
+  const baseLinks = [
+    { id: "home", label: "Home", labelAr: "الرئيسية", href: "/", icon: "🏡" },
+    { id: "listings", label: "Browse", labelAr: "تصفح", href: "/listings", icon: "🔍" },
   ];
+
+  const navLinks = authLoading
+    ? baseLinks
+    : isAuthenticated
+      ? [
+          ...baseLinks,
+          {
+            id: "dashboard",
+            label: "Dashboard",
+            labelAr: "لوحة التحكم",
+            href: DASHBOARD_PATHS[role] || DASHBOARD_PATHS.user,
+            icon: "👤",
+          },
+        ]
+      : [
+          ...baseLinks,
+          { id: "how-to-book", label: "How to Book", labelAr: "كيفية الحجز", href: "/how-to-book", icon: "📖" },
+          { id: "start-hosting", label: "Start Hosting", labelAr: "ابدأ الاستضافة", href: "/start-hosting", icon: "🏠" },
+        ];
 
   const toggle = (sectionId: string, index: number) => {
     const key = `${sectionId}-${index}`;
@@ -514,73 +499,28 @@ const SafetyPage: React.FC = () => {
   };
 
   return (
-    <div dir={c.dir} className="min-h-screen bg-white text-gray-900">
+    <div
+      dir={c.dir}
+      className="min-h-screen bg-white pb-16 text-gray-900 md:pb-0"
+    >
       {/* ============================================================
           NAVBAR
       ============================================================ */}
       <Navbar
         NAV_LINKS={navLinks}
-        user={null}
+        user={isAuthenticated ? user : null}
         lang={lang}
         toggleLanguage={toggleLanguage}
       />
 
-      {/* ============================================================
-          HERO
-      ============================================================ */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#1a1a2e] via-[#2d2d5e] to-[#1a1a2e] px-6 py-16">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_50%,rgba(232,197,71,0.12)_0%,transparent_60%)]" />
 
-        <div
-          className="pointer-events-none absolute inset-0 opacity-[0.04]"
-          style={{
-            backgroundImage:
-              "repeating-linear-gradient(45deg,#e8c547 0px,#e8c547 1px,transparent 1px,transparent 40px)",
-          }}
-        />
-
-        <div className="relative mx-auto max-w-screen-xl">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-yellow-400/30 bg-yellow-400/15 px-3.5 py-1.5 text-[11px] uppercase tracking-widest text-yellow-400">
-            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-yellow-400" />
-            {c.badge}
-          </div>
-
-          <h1
-            className={`mb-3 text-[clamp(32px,5vw,56px)] font-light leading-[1.1] text-white ${
-              isAr
-                ? "font-['Cairo','Tajawal',sans-serif]"
-                : "font-['Fraunces',serif] italic"
-            }`}
-          >
-            {c.title}
-            <span className="font-bold text-[#e8c547]"> {c.title1}</span>
-          </h1>
-
-          <p className="mb-7 text-[15px] text-white/50">{c.subtitle}</p>
-
-          {/* Stats */}
-          <div className="flex flex-wrap gap-3">
-            {c.stats.map((stat) => (
-              <div
-                key={stat.label}
-                className="flex items-center gap-2.5 rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5"
-              >
-                <span className="text-[15px] font-bold text-yellow-400">
-                  {stat.value}
-                </span>
-
-                <span className="text-[11px] text-white/40">{stat.label}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
 
       {/* ============================================================
           SECTION NAVIGATION
+          (sticks just under the navbar, which is also sticky)
       ============================================================ */}
-      <div className="sticky top-0 z-20 border-b border-gray-100 bg-white/90 px-4 backdrop-blur sm:px-6">
-        <div className="scrollbar-hide mx-auto flex max-w-screen-xl gap-1 overflow-x-auto py-3">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-20 border-b border-gray-100 bg-white/90 px-4 backdrop-blur sm:px-6 md:top-16">
+        <div className="mx-auto flex max-w-screen-xl gap-2 overflow-x-auto py-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {c.sections.map((section) => {
             const colors = sectionColorMap[section.color];
 
@@ -588,7 +528,7 @@ const SafetyPage: React.FC = () => {
               <a
                 key={section.id}
                 href={`#${section.id}`}
-                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-1.5 text-[12px] font-semibold no-underline transition-colors ${colors.bg} ${colors.text} ${colors.border}`}
+                className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 py-2 text-[12px] font-semibold no-underline transition active:scale-95 ${colors.bg} ${colors.text} ${colors.border}`}
               >
                 <span>{section.icon}</span>
                 {section.title}
@@ -601,26 +541,21 @@ const SafetyPage: React.FC = () => {
       {/* ============================================================
           MAIN CONTENT
       ============================================================ */}
-      <main className="mx-auto flex max-w-screen-xl flex-col gap-16 px-4 py-14 sm:px-6">
+      <main className="mx-auto flex max-w-screen-xl flex-col gap-12 px-4 py-10 sm:gap-16 sm:px-6 sm:py-14">
         {c.sections.map((section) => {
           const colors = sectionColorMap[section.color];
 
           return (
-            <section key={section.id} id={section.id} className="scroll-mt-24">
+            <section key={section.id} id={section.id} className="scroll-mt-32">
               {/* Section Header */}
-              <div className="mb-6 flex items-start gap-4">
-                <span
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl"
-                  style={{
-                    background: `${section.color}18`,
-                  }}
-                >
+              <div className="mb-5 flex items-start gap-3 sm:mb-6 sm:gap-4">
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-yellow-100 text-2xl">
                   {section.icon}
                 </span>
 
-                <div>
+                <div className="min-w-0">
                   <h2
-                    className={`mb-1 text-[22px] font-semibold leading-tight text-gray-900 ${
+                    className={`mb-1 text-[20px] font-semibold leading-tight text-gray-900 sm:text-[22px] ${
                       isAr ? "font-['Cairo','Tajawal',sans-serif]" : ""
                     }`}
                   >
@@ -641,18 +576,19 @@ const SafetyPage: React.FC = () => {
                   return (
                     <div
                       key={`${section.id}-${index}`}
-                      className="overflow-hidden rounded-2xl border transition-all"
-                      style={{
-                        borderColor: itemOpen ? section.color : "#e5e7eb",
-                      }}
+                      className={`self-start overflow-hidden rounded-2xl border transition-all ${
+                        itemOpen ? "border-yellow-300" : "border-gray-200"
+                      }`}
                     >
                       <button
                         type="button"
                         onClick={() => toggle(section.id, index)}
                         aria-expanded={itemOpen}
-                        className="flex w-full cursor-pointer items-center justify-between gap-3 border-none bg-white px-5 py-4 text-start"
+                        className={`flex w-full cursor-pointer items-center justify-between gap-3 border-none px-4 py-4 text-start sm:px-5 ${
+                          itemOpen ? "bg-yellow-50" : "bg-white"
+                        }`}
                       >
-                        <div className="flex items-center gap-3">
+                        <div className="flex min-w-0 items-center gap-3">
                           <span
                             className={`h-2 w-2 shrink-0 rounded-full ${colors.dot}`}
                           />
@@ -667,10 +603,9 @@ const SafetyPage: React.FC = () => {
                         </div>
 
                         <span
-                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors"
-                          style={{
-                            background: itemOpen ? section.color : "#f3f4f6",
-                          }}
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full transition-colors ${
+                            itemOpen ? "bg-[#1a1a2e]" : "bg-gray-100"
+                          }`}
                         >
                           <svg
                             width="10"
@@ -684,7 +619,7 @@ const SafetyPage: React.FC = () => {
                           >
                             <path
                               d="M2 3.5l3 3 3-3"
-                              stroke={itemOpen ? "#fff" : "#6b7280"}
+                              stroke={itemOpen ? "#e8c547" : "#6b7280"}
                               strokeWidth="1.5"
                               strokeLinecap="round"
                               strokeLinejoin="round"
@@ -694,13 +629,7 @@ const SafetyPage: React.FC = () => {
                       </button>
 
                       {itemOpen && (
-                        <div
-                          className="border-t px-5 pb-4"
-                          style={{
-                            background: `${section.color}08`,
-                            borderColor: `${section.color}22`,
-                          }}
-                        >
+                        <div className="border-t border-yellow-100 bg-white px-4 pb-4 sm:px-5">
                           <p className="pt-3 text-[13px] leading-[1.8] text-gray-600">
                             {item.body}
                           </p>
@@ -718,14 +647,14 @@ const SafetyPage: React.FC = () => {
             EMERGENCY CONTACTS
         ============================================================ */}
         <section>
-          <div className="mb-6 flex items-start gap-4">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-red-50 text-2xl">
+          <div className="mb-5 flex items-start gap-3 sm:mb-6 sm:gap-4">
+            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-yellow-100 text-2xl">
               📞
             </span>
 
-            <div>
+            <div className="min-w-0">
               <h2
-                className={`mb-1 text-[22px] font-semibold leading-tight text-gray-900 ${
+                className={`mb-1 text-[20px] font-semibold leading-tight text-gray-900 sm:text-[22px] ${
                   isAr ? "font-['Cairo','Tajawal',sans-serif]" : ""
                 }`}
               >
@@ -736,14 +665,14 @@ const SafetyPage: React.FC = () => {
             </div>
           </div>
 
-          <div className="ms-0 grid grid-cols-2 gap-3 md:ms-16 sm:grid-cols-4">
+          <div className="ms-0 grid grid-cols-2 gap-3 sm:grid-cols-4 md:ms-16">
             {c.emergencies.map((emergency) => {
               const isEmail = emergency.number.includes("@");
 
               return (
                 <div
                   key={emergency.label}
-                  className="flex flex-col gap-1.5 rounded-2xl border border-gray-200 p-4 transition-all hover:border-red-300 hover:shadow-sm"
+                  className="flex min-w-0 flex-col gap-1.5 rounded-2xl border border-gray-200 bg-white p-4 transition-all hover:border-yellow-300 hover:shadow-sm"
                 >
                   <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400">
                     {emergency.label}
@@ -774,16 +703,14 @@ const SafetyPage: React.FC = () => {
       {/* ============================================================
           CTA
       ============================================================ */}
-      <section className="relative mx-4 mb-10 overflow-hidden rounded-3xl bg-[#1a1a2e] px-8 py-12 sm:mx-6 lg:mx-auto lg:max-w-screen-xl">
-        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(232,197,71,0.18)_0%,transparent_65%)]" />
-
+      <section className="relative mx-4 mb-10 overflow-hidden rounded-3xl border border-gray-100  px-5 py-10 sm:mx-6 sm:px-8 sm:py-12 lg:mx-auto lg:max-w-screen-xl">
         <div className="relative z-10 text-center">
-          <div className="mb-3 text-[10px] uppercase tracking-[0.12em] text-yellow-400/60">
+          <div className="mb-3 text-[10px] uppercase tracking-[0.12em] text-yellow-700">
             {c.ctaEyebrow}
           </div>
 
           <h3
-            className={`mb-3 text-[clamp(22px,4vw,36px)] font-light leading-[1.2] text-white ${
+            className={`mb-3 text-[clamp(22px,4vw,36px)] font-light leading-[1.2] text-gray-900 ${
               isAr
                 ? "font-['Cairo','Tajawal',sans-serif]"
                 : "font-['Fraunces',serif] italic"
@@ -792,13 +719,13 @@ const SafetyPage: React.FC = () => {
             {c.ctaTitle}
           </h3>
 
-          <p className="mx-auto mb-7 max-w-[440px] text-[14px] leading-[1.75] text-white/45">
+          <p className="mx-auto mb-7 max-w-[440px] text-[14px] leading-[1.75] text-gray-500">
             {c.ctaBody}
           </p>
 
           <a
             href="mailto:safety@mar-haba.ly"
-            className="inline-flex items-center gap-2 rounded-xl bg-yellow-400 px-7 py-3.5 text-sm font-bold text-[#1a1a2e] no-underline transition-colors hover:bg-yellow-300"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#1a1a2e] px-7 py-3.5 text-sm font-bold text-yellow-400 no-underline transition-colors hover:bg-black"
           >
             🚨 {c.ctaButton}
           </a>
